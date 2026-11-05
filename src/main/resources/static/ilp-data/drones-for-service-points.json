@@ -1,0 +1,132 @@
+[
+  {
+    "servicePointId": 1,
+    "drones": [
+      {
+        "id": "1",
+        "availability": [
+          {
+            "dayOfWeek": "MONDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "TUESDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "WEDNESDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "THURSDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "FRIDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "SATURDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "SUNDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "availability": [
+          {
+            "dayOfWeek": "MONDAY",
+            "from": "00:00:00",
+            "until": "11:59:59"
+          },
+          {
+            "dayOfWeek": "TUESDAY",
+            "from": "00:00:00",
+            "until": "11:59:59"
+          },
+          {
+            "dayOfWeek": "WEDNESDAY",
+            "from": "00:00:00",
+            "until": "11:59:59"
+          },
+          {
+            "dayOfWeek": "THURSDAY",
+            "from": "12:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "FRIDAY",
+            "from": "12:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "SATURDAY",
+            "from": "12:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "SUNDAY",
+            "from": "12:00:00",
+            "until": "23:59:59"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "servicePointId": 2,
+    "drones": [
+      {
+        "id": "3",
+        "availability": [
+          {
+            "dayOfWeek": "MONDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "TUESDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "WEDNESDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "THURSDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "FRIDAY",
+            "from": "00:00:00",
+            "until": "23:59:59"
+          },
+          {
+            "dayOfWeek": "SATURDAY",
+            "from": "00:00:00",
+            "until": "11:59:59"
+          },
+          {
+            "dayOfWeek": "SUNDAY",
+            "from": "00:00:00",
+            "until": "11:59:59"
+          }
+        ]
+      }
+    ]
+  }
+]

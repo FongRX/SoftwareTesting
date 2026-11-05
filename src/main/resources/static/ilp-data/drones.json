@@ -1,0 +1,41 @@
+[
+  {
+    "name": "Test Cooling Drone",
+    "id": "1",
+    "capability": {
+      "cooling": true,
+      "heating": false,
+      "capacity": 5.0,
+      "maxMoves": 2000,
+      "costPerMove": 0.01,
+      "costInitial": 1.0,
+      "costFinal": 1.0
+    }
+  },
+  {
+    "name": "Test Heating Drone",
+    "id": "2",
+    "capability": {
+      "cooling": false,
+      "heating": true,
+      "capacity": 10.0,
+      "maxMoves": 2500,
+      "costPerMove": 0.02,
+      "costInitial": 1.0,
+      "costFinal": 1.0
+    }
+  },
+  {
+    "name": "Test Combined Drone",
+    "id": "3",
+    "capability": {
+      "cooling": true,
+      "heating": true,
+      "capacity": 20.0,
+      "maxMoves": 3000,
+      "costPerMove": 0.03,
+      "costInitial": 1.0,
+      "costFinal": 1.0
+    }
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Synthetic Restricted Rectangle",
+    "id": 1,
+    "limits": {
+      "lower": 0.0,
+      "upper": 120.0
+    },
+    "vertices": [
+      {
+        "lng": -3.182,
+        "lat": 55.948
+      },
+      {
+        "lng": -3.18,
+        "lat": 55.948
+      },
+      {
+        "lng": -3.18,
+        "lat": 55.95
+      },
+      {
+        "lng": -3.182,
+        "lat": 55.95
+      },
+      {
+        "lng": -3.182,
+        "lat": 55.948
+      }
+    ]
+  }
+]

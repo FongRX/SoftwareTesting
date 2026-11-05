@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "name": "Synthetic Base A",
+    "location": {
+      "lng": -3.188,
+      "lat": 55.944,
+      "alt": 0.0
+    }
+  },
+  {
+    "id": 2,
+    "name": "Synthetic Base B",
+    "location": {
+      "lng": -3.186,
+      "lat": 55.944,
+      "alt": 0.0
+    }
+  }
+]

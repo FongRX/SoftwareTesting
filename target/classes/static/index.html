@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="main.css?v=9">
+    <meta charset="UTF-8">
+    <title>Drone Delivery UI</title>
+</head>
+<body>
+<div class="page-container">
+<h1>Medication Delivery by Drone</h1>
+
+<!-- TAB BUTTONS -->
+<div class="tabs">
+    <button class="tab-button active" data-tab="tab-weather">Weather</button>
+    <button class="tab-button" data-tab="tab-available">Drone Scheduling</button>
+</div>
+
+
+<!-- TAB 3: POST /calcDeliveryPlan -->
+<div id="tab-available" class="tab-content">
+    <div class="section" id="availableSection">
+        <h2>Drone Scheduling</h2>
+
+        <!-- NEW: weather rules info panel -->
+        <div class="info-panel">
+            <strong>Weather rules</strong>
+            <ul class="rules-list">
+                <li><span class="dot good-dot"></span> <strong>Good</strong> – flights always allowed.</li>
+                <li><span class="dot caution-dot"></span> <strong>Caution</strong> – only used when <strong>Urgent</strong> is ticked or a delivery has a deadline.</li>
+                <li><span class="dot bad-dot"></span> <strong>Bad</strong> – flights are never scheduled.</li>
+            </ul>
+        </div>
+
+        <h3>Please provide medicine dispatch records</h3>
+
+        <div id="mdrList"></div>
+
+        <!-- global validation error -->
+        <div id="mdrListError" class="mdr-error-global"></div>
+
+        <button type="button" class="btn-secondary" onclick="addMedDispatchRec()">
+            + Medicine Dispatch Record
+        </button>
+        <br><br>
+
+        <button type="button" class="btn-primary" onclick="runCalcDeliveryPlan()">
+            Check Weather &amp; Delivery Plan
+        </button>
+
+        <div class="section">
+            <h2>Drone Delivery Plan</h2>
+            <div id="deliveryPlanOutput" class="output-box"></div>
+        </div>
+    </div>
+</div>
+
+<!-- TAB 4: Weather weekly -->
+<div id="tab-weather" class="tab-content active">
+    <div class="section">
+        <h2>Weekly Flight Conditions</h2>
+        <p style="font-size: 0.9rem; color: #555;">
+            Colours indicate flight safety based on wind and precipitation:
+            <span style="color:#2ecc71;">Good</span>,
+            <span style="color:#e67e22;">Caution</span>,
+            <span style="color:#e74c3c;">Bad</span>.
+        </p>
+        <button type="button" class="btn-secondary" onclick="loadWeeklyPlan()">Refresh</button>
+
+        <div id="weeklyWeather" style="margin-top: 10px;">
+            <div id="weatherTabs" class="weather-tabs"></div>
+            <div id="weatherTabContents"></div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<footer class="page-footer">
+    Drone Scheduling System v2025.1
+</footer>
+
+<script src="app.js?v=6"></script>
+</body>
+</html>
