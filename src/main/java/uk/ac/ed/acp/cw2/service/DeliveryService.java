@@ -48,7 +48,11 @@ public class DeliveryService {
 
                     if (!availableDrones.isEmpty()){
                         String droneIdForRec = droneService.sortByServicePointDistance(availableDrones, destination).getFirst();
-                        droneRecs.computeIfAbsent(droneIdForRec, k -> new ArrayList<>()).add(rec);
+                        if (droneRecs.containsKey(droneIdForRec)) {
+                            droneRecs.get(droneIdForRec).add(rec);
+                        } else {
+                            droneRecs.put(droneIdForRec, List.of(rec));
+                        }
                     }
                 }
                 for (var map : droneRecs.entrySet()) {
@@ -70,7 +74,7 @@ public class DeliveryService {
     }
 
     // split medDispatchRecs into deliveries (same drone)
-    public DeliveryCalculationResult splitDeliveries(String droneId, List<MedDispatchRec> medDispatchRecs) {
+    private DeliveryCalculationResult splitDeliveries(String droneId, List<MedDispatchRec> medDispatchRecs) {
         DroneDto droneDetails = droneService.findDroneDetailsById(droneId).orElse(null);
         LngLat servicePoint = droneService.findServicePointLocationForDrone(droneId);
         List<ArrayList<LngLat>> restrictedRegions = ilpDataService.getRestrictedAreas()
@@ -138,7 +142,7 @@ public class DeliveryService {
 
         return new DeliveryCalculationResult(deliveries, totalMoves, totalCost);
     }
-    public record DeliveryCalculationResult(
+    private record DeliveryCalculationResult(
             List<CalcDeliveryPathResponse.DeliveryDto> deliveries,
             int totalMoves,
             double totalCost

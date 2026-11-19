@@ -23,8 +23,7 @@ public record MedDispatchRec(
             @JsonProperty("capacity") Double capacity,
             @JsonProperty("cooling") boolean cooling,
             @JsonProperty("heating") boolean heating,
-            @JsonProperty("maxCost") Double maxCost,
-            @JsonProperty("urgent") Boolean urgent
+            @JsonProperty("maxCost") Double maxCost
     ) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Delivery(

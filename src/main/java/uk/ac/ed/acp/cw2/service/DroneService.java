@@ -1,7 +1,6 @@
 package uk.ac.ed.acp.cw2.service;
 
 import org.springframework.stereotype.Service;
-import uk.ac.ed.acp.cw2.data.DailyFlightSlot;
 import uk.ac.ed.acp.cw2.data.LngLat;
 import uk.ac.ed.acp.cw2.dto.*;
 
@@ -130,7 +129,6 @@ public class DroneService {
     private boolean canCarryAllInOneGo(DroneDto drone, double totalCapacity) {
         return drone.capability().capacity() >= totalCapacity;
     }
-
     // check drones that satisfy all medDispatchRecs in multiple goes
     public List<String> queryAvailableDronesNoCapacity(List<MedDispatchRec> medDispatchRecs) {
         if (medDispatchRecs == null || medDispatchRecs.isEmpty()) {
