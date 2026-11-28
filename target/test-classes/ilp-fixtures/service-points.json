@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "name": "Test base",
+    "location": {
+      "lng": 0,
+      "lat": 0,
+      "alt": 4
+    }
+  }
+]

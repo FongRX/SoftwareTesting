@@ -183,6 +183,11 @@ public class ServiceController {
         return ResponseEntity.ok(droneService.queryAvailableDrones(request));
     }
 
+    @ExceptionHandler(DeliveryService.DuplicateDispatchIdException.class)
+    public ResponseEntity<Map<String, String>> duplicateDispatchId(DeliveryService.DuplicateDispatchIdException error) {
+        return ResponseEntity.badRequest().body(Map.of("message", error.getMessage()));
+    }
+
     @PostMapping("/calcDeliveryPath")
     public ResponseEntity<CalcDeliveryPathResponse> calcDeliveryPath(@RequestBody List<MedDispatchRec> request) {
         logger.info("POST /api/v1/calcDeliveryPath");
@@ -198,6 +203,9 @@ public class ServiceController {
 
         // List<List<Double>> like [[lng, lat], [lng, lat], ...]
         List<List<Double>> coords = deliveryService.buildGeoJsonCoordinates(deliveryPath);
+        if (coords.isEmpty()) {
+            return ResponseEntity.ok(Map.of("type", "FeatureCollection", "features", List.of()));
+        }
 
         Map<String, Object> geometry = Map.of(
                 "type", "LineString",

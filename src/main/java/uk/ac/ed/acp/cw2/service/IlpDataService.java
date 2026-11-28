@@ -24,7 +24,7 @@ public class IlpDataService {
     }
 
     public List<DroneDto> getDrones() {
-        String url = ilpEndpoint + "drones";
+        String url = ilpEndpoint + "drones.json";
         try {
             DroneDto[] drones = restTemplate.getForObject(url, DroneDto[].class);
             return Arrays.asList(drones);
@@ -34,7 +34,7 @@ public class IlpDataService {
     }
 
     public List<DroneForServicePointDto> getDronesForServicePoints() {
-        String url = ilpEndpoint + "drones-for-service-points";
+        String url = ilpEndpoint + "drones-for-service-points.json";
         try {
             DroneForServicePointDto[] dronesForServicePoints =
                     restTemplate.getForObject(url, DroneForServicePointDto[].class);
@@ -45,7 +45,7 @@ public class IlpDataService {
     }
     public List<ServicePointDto> getServicePoints() {
         try {
-            String url = ilpEndpoint + "service-points";
+            String url = ilpEndpoint + "service-points.json";
             ServicePointDto[] servicePoints =
                     restTemplate.getForObject(url, ServicePointDto[].class);
             return List.of(servicePoints);
@@ -55,7 +55,7 @@ public class IlpDataService {
     }
     public List<RestrictedAreaDto> getRestrictedAreas() {
         try {
-            String url = ilpEndpoint + "restricted-areas";
+            String url = ilpEndpoint + "restricted-areas.json";
             RestrictedAreaDto[] restrictedAreas =
                     restTemplate.getForObject(url, RestrictedAreaDto[].class);
             return List.of(restrictedAreas);

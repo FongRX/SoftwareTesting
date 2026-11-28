@@ -24,6 +24,8 @@ public class DeliveryService {
             return new CalcDeliveryPathResponse(0.0, 0, List.of());
         }
 
+        validateUniqueDispatchIds(medDispatchRecs);
+
         double totalCost = 0;
         int totalMoves = 0;
         List<CalcDeliveryPathResponse.DronePathDto> dronePaths = new ArrayList<>();
@@ -48,16 +50,15 @@ public class DeliveryService {
 
                     if (!availableDrones.isEmpty()){
                         String droneIdForRec = droneService.sortByServicePointDistance(availableDrones, destination).getFirst();
-                        if (droneRecs.containsKey(droneIdForRec)) {
-                            droneRecs.get(droneIdForRec).add(rec);
-                        } else {
-                            droneRecs.put(droneIdForRec, List.of(rec));
-                        }
+                        droneRecs.computeIfAbsent(droneIdForRec, id -> new ArrayList<>()).add(rec);
                     }
                 }
                 for (var map : droneRecs.entrySet()) {
                     String droneId = map.getKey();
                     DeliveryCalculationResult deliveries = splitDeliveries(droneId, map.getValue());
+                    if (deliveries.deliveries().isEmpty()) {
+                        continue;
+                    }
                     dronePaths.add(new CalcDeliveryPathResponse.DronePathDto(droneId, deliveries.deliveries()));
                     totalMoves += deliveries.totalMoves();
                     totalCost += deliveries.totalCost();
@@ -65,6 +66,9 @@ public class DeliveryService {
             } else{
                 String droneId = candidateDroneIds.getFirst();
                 DeliveryCalculationResult deliveries = splitDeliveries(droneId, dayRecs);
+                if (deliveries.deliveries().isEmpty()) {
+                    continue;
+                }
                 dronePaths.add(new CalcDeliveryPathResponse.DronePathDto(droneId, deliveries.deliveries()));
                 totalMoves += deliveries.totalMoves();
                 totalCost += deliveries.totalCost();
@@ -73,75 +77,107 @@ public class DeliveryService {
         return new CalcDeliveryPathResponse(totalCost, totalMoves, dronePaths);
     }
 
-    // split medDispatchRecs into deliveries (same drone)
-    private DeliveryCalculationResult splitDeliveries(String droneId, List<MedDispatchRec> medDispatchRecs) {
-        DroneDto droneDetails = droneService.findDroneDetailsById(droneId).orElse(null);
+    private void validateUniqueDispatchIds(List<MedDispatchRec> dispatches) {
+        Set<Integer> seen = new HashSet<>();
+        for (MedDispatchRec dispatch : dispatches) {
+            Integer id = dispatch.id();
+            if (id != null && !seen.add(id)) {
+                throw new DuplicateDispatchIdException(id);
+            }
+        }
+    }
+
+    public static final class DuplicateDispatchIdException extends IllegalArgumentException {
+        private DuplicateDispatchIdException(int id) {
+            super("Duplicate dispatch ID: " + id + ". Each dispatch must have a unique ID.");
+        }
+    }
+
+    private DeliveryCalculationResult splitDeliveries(String droneId, List<MedDispatchRec> dispatches) {
+        DroneDto drone = droneService.findDroneDetailsById(droneId).orElse(null);
         LngLat servicePoint = droneService.findServicePointLocationForDrone(droneId);
+        if (drone == null || servicePoint == null) {
+            return new DeliveryCalculationResult(List.of(), 0, 0.0);
+        }
+
         List<ArrayList<LngLat>> restrictedRegions = ilpDataService.getRestrictedAreas()
                 .stream().map(RestrictedAreaDto::vertices).toList();
-
-        double fixedCost = droneDetails.capability().costInitial() + droneDetails.capability().costFinal();
-        double costPerMove = droneDetails.capability().costPerMove();
-        int maxMoves = droneDetails.capability().maxMoves();
-        double maxCapacity = droneDetails.capability().capacity();
-
+        DroneDto.Capability capability = drone.capability();
         List<CalcDeliveryPathResponse.DeliveryDto> deliveries = new ArrayList<>();
         int totalMoves = 0;
-        double totalCost = 0;
         int trips = 0;
-
-        // Iterate over medDispatchRecs, once hit limit, make new trip
         LngLat currentLocation = servicePoint;
-        List<LngLat> nextPath;
-        List<LngLat> returningPath;
+        List<LngLat> returnPath = List.of();
         int currentMoves = 0;
         double currentCapacity = 0.0;
 
-        for (MedDispatchRec currentDispatch : medDispatchRecs) {
-            // path from current location to next stop
-            LngLat nextLocation = new LngLat(currentDispatch.delivery().lng(), currentDispatch.delivery().lat());
-            nextPath = geometryService.computePath(currentLocation,nextLocation, restrictedRegions, maxMoves + 10);
-            returningPath = geometryService.computePath(nextLocation, servicePoint, restrictedRegions, maxMoves + 10);
+        for (MedDispatchRec dispatch : dispatches) {
+            LngLat destination = new LngLat(dispatch.delivery().lng(), dispatch.delivery().lat());
+            double capacity = dispatch.requirements().capacity();
 
-            // check limits, including returning path
-            int additionalMoves = nextPath.size() + returningPath.size();
-            double additionalCapacity = currentDispatch.requirements().capacity();
+            Optional<PlannedDelivery> planned = currentCapacity + capacity <= capability.capacity()
+                    ? planDelivery(currentLocation, destination, servicePoint, restrictedRegions,
+                            capability.maxMoves() - currentMoves)
+                    : Optional.empty();
 
-            if (currentCapacity + additionalCapacity <= maxCapacity && currentMoves + additionalMoves <= maxMoves) {
-                deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(currentDispatch.id(), nextPath));
-                currentMoves += nextPath.size();
-                currentCapacity += additionalCapacity;
-                currentLocation = nextLocation;
-
-                totalMoves += nextPath.size();
-            } else {
-                // return to service point -> recharge
-                returningPath = geometryService.computePath(currentLocation, servicePoint, restrictedRegions, maxMoves + 10);
-                returningPath.removeLast();     // no hover at returning
-                deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(null, returningPath));
-
-                totalMoves += returningPath.size();
-                trips ++;
-
-                // new trip
-                nextPath = geometryService.computePath(servicePoint, nextLocation, restrictedRegions, maxMoves + 10);
-                deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(currentDispatch.id(), nextPath));
-                currentMoves = nextPath.size();
-                currentCapacity = additionalCapacity;
-                currentLocation = nextLocation;
-                totalMoves += nextPath.size();
+            if (planned.isEmpty() && !returnPath.isEmpty() && capacity <= capability.capacity()) {
+                // Try a fresh trip from the actual end of the previous return leg.
+                planned = planDelivery(returnPath.getLast(), destination, servicePoint,
+                        restrictedRegions, capability.maxMoves());
+                if (planned.isPresent()) {
+                    deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(null, returnPath));
+                    totalMoves += returnPath.size();
+                    trips++;
+                    currentMoves = 0;
+                    currentCapacity = 0.0;
+                }
             }
-        }
-        // return from last stop
-        returningPath = geometryService.computePath(currentLocation, servicePoint, restrictedRegions, maxMoves + 10);
-        returningPath.removeLast();     // no hover at returning
-        deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(null, returningPath));
-        trips ++;
-        totalMoves += returningPath.size();
-        totalCost += (fixedCost * trips) + (costPerMove * totalMoves);
+            if (planned.isEmpty()) {
+                continue;
+            }
 
+            PlannedDelivery leg = planned.get();
+            deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(dispatch.id(), leg.outbound()));
+            currentLocation = leg.outbound().getLast();
+            returnPath = leg.returning();
+            currentMoves += leg.outbound().size();
+            currentCapacity += capacity;
+            totalMoves += leg.outbound().size();
+        }
+        if (!returnPath.isEmpty()) {
+            deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(null, returnPath));
+            totalMoves += returnPath.size();
+            trips++;
+        }
+
+        double fixedCost = capability.costInitial() + capability.costFinal();
+        double totalCost = fixedCost * trips + capability.costPerMove() * totalMoves;
         return new DeliveryCalculationResult(deliveries, totalMoves, totalCost);
     }
+
+    private Optional<PlannedDelivery> planDelivery(LngLat from, LngLat destination, LngLat base,
+                                                   List<ArrayList<LngLat>> restrictedRegions, int movesAvailable) {
+        // Reserve the outbound start and hover and the return start in the existing move accounting.
+        if (movesAvailable < 3) {
+            return Optional.empty();
+        }
+        List<LngLat> outbound = geometryService.computePath(from, destination, restrictedRegions, movesAvailable - 3);
+        if (outbound.isEmpty()) {
+            return Optional.empty();
+        }
+
+        List<LngLat> returning = geometryService.computePath(outbound.getLast(), base, restrictedRegions,
+                movesAvailable - outbound.size() - 1);
+        if (returning.isEmpty()) {
+            return Optional.empty();
+        }
+        // A return leg ends without a hover.
+        returning.removeLast();
+        return Optional.of(new PlannedDelivery(outbound, returning));
+    }
+
+    private record PlannedDelivery(List<LngLat> outbound, List<LngLat> returning) {}
+
     private record DeliveryCalculationResult(
             List<CalcDeliveryPathResponse.DeliveryDto> deliveries,
             int totalMoves,
@@ -176,7 +212,11 @@ public class DeliveryService {
 
     public List<List<Double>> buildGeoJsonCoordinates(CalcDeliveryPathResponse response) {
 
-        // ONE dronePath
+        if (response.dronePaths().isEmpty()) {
+            return List.of();
+        }
+
+        // Use the first drone path.
         CalcDeliveryPathResponse.DronePathDto dronePath = response.dronePaths().getFirst();
 
         List<List<Double>> result = new ArrayList<>();

@@ -1,0 +1,37 @@
+[
+  {
+    "servicePointId": 1,
+    "drones": [
+      {
+        "id": "ambient",
+        "availability": [
+          {
+            "dayOfWeek": "MONDAY",
+            "from": "09:00:00",
+            "until": "17:00:00"
+          }
+        ]
+      },
+      {
+        "id": "cooler",
+        "availability": [
+          {
+            "dayOfWeek": "MONDAY",
+            "from": "09:00:00",
+            "until": "17:00:00"
+          }
+        ]
+      },
+      {
+        "id": "heater",
+        "availability": [
+          {
+            "dayOfWeek": "MONDAY",
+            "from": "09:00:00",
+            "until": "17:00:00"
+          }
+        ]
+      }
+    ]
+  }
+]

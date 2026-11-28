@@ -97,7 +97,7 @@ public class DroneService {
 
     // check drones that satisfy all medDispatchRecs in ONE go
     public List<String> queryAvailableDrones(List<MedDispatchRec> medDispatchRecs) {
-        if (medDispatchRecs == null || medDispatchRecs.isEmpty()) {
+        if (!hasValidDispatchCapacities(medDispatchRecs)) {
             return List.of();
         }
 
@@ -116,7 +116,6 @@ public class DroneService {
 
         double totalCapacity = medDispatchRecs.stream()
                 .map(MedDispatchRec::requirements)
-                .filter(Objects::nonNull)
                 .mapToDouble(MedDispatchRec.Requirements::capacity)
                 .sum();
 
@@ -131,7 +130,7 @@ public class DroneService {
     }
     // check drones that satisfy all medDispatchRecs in multiple goes
     public List<String> queryAvailableDronesNoCapacity(List<MedDispatchRec> medDispatchRecs) {
-        if (medDispatchRecs == null || medDispatchRecs.isEmpty()) {
+        if (!hasValidDispatchCapacities(medDispatchRecs)) {
             return List.of();
         }
 
@@ -153,6 +152,23 @@ public class DroneService {
                 .map(DroneDto::id)
                 .toList();
     }
+
+    private boolean hasValidDispatchCapacities(List<MedDispatchRec> dispatches) {
+        if (dispatches == null || dispatches.isEmpty()) {
+            return false;
+        }
+        for (MedDispatchRec dispatch : dispatches) {
+            if (dispatch == null || dispatch.requirements() == null) {
+                return false;
+            }
+            Double capacity = dispatch.requirements().capacity();
+            if (capacity == null || !Double.isFinite(capacity) || capacity < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public List<String> sortByServicePointDistance(List<String> droneIDs, LngLat destination) {
         if (droneIDs == null || droneIDs.isEmpty() || destination == null) {
             return List.of();
@@ -192,9 +208,6 @@ public class DroneService {
 
         DroneDto.Capability cap = drone.capability();
         MedDispatchRec.Requirements req = rec.requirements();
-        if (req == null) {
-            return false; // spec: id + capacity are required
-        }
 
         // capacity, cooling, heating
         if (req.capacity() > cap.capacity() || req.cooling() && !cap.cooling() || req.heating() && !cap.heating()) {
@@ -208,8 +221,11 @@ public class DroneService {
             List<ArrayList<LngLat>> restrictedRegions = ilpDataService.getRestrictedAreas()
                     .stream().map(RestrictedAreaDto::vertices).toList();
 
-            double approxMoves = geometryService.computePath(from, to, restrictedRegions,
-                    drone.capability().maxMoves() + 10).size();
+            List<LngLat> path = geometryService.computePath(from, to, restrictedRegions, cap.maxMoves());
+            if (path.isEmpty()) {
+                return false;
+            }
+            int approxMoves = path.size();
             double approxCost =  approxMoves * drone.capability().costPerMove() + drone.capability().costInitial() + drone.capability().costFinal();
 
             if (approxCost > req.maxCost()) {

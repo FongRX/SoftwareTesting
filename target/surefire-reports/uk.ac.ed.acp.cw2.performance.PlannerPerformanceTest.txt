@@ -1,0 +1,156 @@
+-------------------------------------------------------------------------------
+Test set: uk.ac.ed.acp.cw2.performance.PlannerPerformanceTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 11.60 s <<< FAILURE! -- in uk.ac.ed.acp.cw2.performance.PlannerPerformanceTest
+uk.ac.ed.acp.cw2.performance.PlannerPerformanceTest.m01MeasureEachOperationWithAHardCutoff(String)[5] -- Time elapsed: 2.407 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+planner-obstacles failed validation or timing
+M01 workload=planner-obstacles java=21.0.2 vm=Java HotSpot(TM) 64-Bit Server VM os=Windows 11 arch=amd64 processors=8
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build what is described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\Rui Xin\.m2\repository\net\bytebuddy\byte-buddy-agent\1.15.11\byte-buddy-agent-1.15.11.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+M01 workload=planner-obstacles dispatches=20 regions=3
+M01 workload=planner-obstacles phase=initial run=1 elapsed_ms=21.632 correct=false timeout=false
+M01 workload=planner-obstacles phase=initial run=1 detail=org.opentest4j.AssertionFailedError: drone=cooler segment=19 LngLat[lng=2.0000000000000006E-4, lat=7.347880794884118E-20] -> LngLat[lng=5.000000000000008E-5, lat=9.184850993605148E-20] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=40 LngLat[lng=2.0000000000000006E-4, lat=-3.999999999999992E-5] -> LngLat[lng=6.141807012330708E-5, lat=1.740251485476356E-5] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=62 LngLat[lng=2.0000000000000006E-4, lat=4.0000000000000085E-5] -> LngLat[lng=6.141807012330705E-5, lat=-1.7402514854763363E-5] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=83 LngLat[lng=2.0000000000000006E-4, lat=7.347880794884118E-20] -> LngLat[lng=5.000000000000008E-5, lat=9.184850993605148E-20] region=91 (test region 91): segment intersects boundary ==> expected: <true> but was: <false>
+M01 workload=planner-obstacles phase=warm run=2 elapsed_ms=3.946 correct=false timeout=false
+M01 workload=planner-obstacles phase=warm run=2 detail=org.opentest4j.AssertionFailedError: drone=cooler segment=19 LngLat[lng=2.0000000000000006E-4, lat=7.347880794884118E-20] -> LngLat[lng=5.000000000000008E-5, lat=9.184850993605148E-20] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=40 LngLat[lng=2.0000000000000006E-4, lat=-3.999999999999992E-5] -> LngLat[lng=6.141807012330708E-5, lat=1.740251485476356E-5] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=62 LngLat[lng=2.0000000000000006E-4, lat=4.0000000000000085E-5] -> LngLat[lng=6.141807012330705E-5, lat=-1.7402514854763363E-5] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=83 LngLat[lng=2.0000000000000006E-4, lat=7.347880794884118E-20] -> LngLat[lng=5.000000000000008E-5, lat=9.184850993605148E-20] region=91 (test region 91): segment intersects boundary ==> expected: <true> but was: <false>
+M01 workload=planner-obstacles phase=warm run=3 elapsed_ms=4.017 correct=false timeout=false
+M01 workload=planner-obstacles phase=warm run=3 detail=org.opentest4j.AssertionFailedError: drone=cooler segment=19 LngLat[lng=2.0000000000000006E-4, lat=7.347880794884118E-20] -> LngLat[lng=5.000000000000008E-5, lat=9.184850993605148E-20] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=40 LngLat[lng=2.0000000000000006E-4, lat=-3.999999999999992E-5] -> LngLat[lng=6.141807012330708E-5, lat=1.740251485476356E-5] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=62 LngLat[lng=2.0000000000000006E-4, lat=4.0000000000000085E-5] -> LngLat[lng=6.141807012330705E-5, lat=-1.7402514854763363E-5] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=83 LngLat[lng=2.0000000000000006E-4, lat=7.347880794884118E-20] -> LngLat[lng=5.000000000000008E-5, lat=9.184850993605148E-20] region=91 (test region 91): segment intersects boundary ==> expected: <true> but was: <false>
+M01 workload=planner-obstacles phase=warm run=4 elapsed_ms=2.723 correct=false timeout=false
+M01 workload=planner-obstacles phase=warm run=4 detail=org.opentest4j.AssertionFailedError: drone=cooler segment=19 LngLat[lng=2.0000000000000006E-4, lat=7.347880794884118E-20] -> LngLat[lng=5.000000000000008E-5, lat=9.184850993605148E-20] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=40 LngLat[lng=2.0000000000000006E-4, lat=-3.999999999999992E-5] -> LngLat[lng=6.141807012330708E-5, lat=1.740251485476356E-5] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=62 LngLat[lng=2.0000000000000006E-4, lat=4.0000000000000085E-5] -> LngLat[lng=6.141807012330705E-5, lat=-1.7402514854763363E-5] region=91 (test region 91): segment intersects boundary
+drone=cooler segment=83 LngLat[lng=2.0000000000000006E-4, lat=7.347880794884118E-20] -> LngLat[lng=5.000000000000008E-5, lat=9.184850993605148E-20] region=91 (test region 91): segment intersects boundary ==> expected: <true> but was: <false>
+ ==> expected: <0> but was: <1>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:156)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:598)
+	at uk.ac.ed.acp.cw2.performance.PlannerPerformanceTest.m01MeasureEachOperationWithAHardCutoff(PlannerPerformanceTest.java:45)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+uk.ac.ed.acp.cw2.performance.PlannerPerformanceTest.m01MeasureEachOperationWithAHardCutoff(String)[6] -- Time elapsed: 2.310 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+planner-unreachable failed validation or timing
+M01 workload=planner-unreachable java=21.0.2 vm=Java HotSpot(TM) 64-Bit Server VM os=Windows 11 arch=amd64 processors=8
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build what is described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\Rui Xin\.m2\repository\net\bytebuddy\byte-buddy-agent\1.15.11\byte-buddy-agent-1.15.11.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+M01 workload=planner-unreachable dispatches=1 regions=2
+M01 workload=planner-unreachable phase=initial run=1 elapsed_ms=25.850 correct=false timeout=false
+M01 workload=planner-unreachable phase=initial run=1 detail=org.opentest4j.AssertionFailedError: planner assigned a destination beyond the drone's movement range ==> expected: <true> but was: <false>
+ ==> expected: <0> but was: <1>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:156)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:598)
+	at uk.ac.ed.acp.cw2.performance.PlannerPerformanceTest.m01MeasureEachOperationWithAHardCutoff(PlannerPerformanceTest.java:45)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+

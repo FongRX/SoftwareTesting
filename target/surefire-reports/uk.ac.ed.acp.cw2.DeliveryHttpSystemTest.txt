@@ -1,0 +1,32 @@
+-------------------------------------------------------------------------------
+Test set: uk.ac.ed.acp.cw2.DeliveryHttpSystemTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 2.496 s <<< FAILURE! -- in uk.ac.ed.acp.cw2.DeliveryHttpSystemTest
+uk.ac.ed.acp.cw2.DeliveryHttpSystemTest.duplicateDispatchIdsCannotProduceAnAmbiguousPlan -- Time elapsed: 0.034 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: delivery 17 appears 2 times in the plan ==> expected: <true> but was: <false>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:42)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:191)
+	at uk.ac.ed.acp.cw2.DeliveryHttpSystemTest.duplicateDispatchIdsCannotProduceAnAmbiguousPlan(DeliveryHttpSystemTest.java:138)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+uk.ac.ed.acp.cw2.DeliveryHttpSystemTest.f09HttpDeliveryCannotCrossARestrictedRegionBetweenWaypoints -- Time elapsed: 0.028 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+drone=cooler segment=0 LngLat[lng=0.0, lat=0.0] -> LngLat[lng=-1.5E-4, lat=1.8369701987210296E-20] region=91 (West crossing rectangle): segment intersects boundary
+drone=cooler segment=3 LngLat[lng=-2.0E-4, lat=0.0] -> LngLat[lng=-5.000000000000002E-5, lat=0.0] region=91 (West crossing rectangle): segment intersects boundary ==> expected: <true> but was: <false>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:42)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:191)
+	at uk.ac.ed.acp.cw2.testing.RouteChecks.assertClear(RouteChecks.java:22)
+	at uk.ac.ed.acp.cw2.testing.PlanChecks.assertCompletedSafely(PlanChecks.java:59)
+	at uk.ac.ed.acp.cw2.DeliveryHttpSystemTest.f09HttpDeliveryCannotCrossARestrictedRegionBetweenWaypoints(DeliveryHttpSystemTest.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+

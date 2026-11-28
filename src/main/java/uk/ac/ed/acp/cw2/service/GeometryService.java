@@ -2,18 +2,28 @@ package uk.ac.ed.acp.cw2.service;
 
 import org.springframework.stereotype.Service;
 import uk.ac.ed.acp.cw2.data.LngLat;
-import uk.ac.ed.acp.cw2.data.Region;
-import uk.ac.ed.acp.cw2.dto.RestrictedAreaDto;
 
 import java.awt.geom.Line2D;
-import java.lang.reflect.Array;
+import java.awt.geom.Path2D;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
 
 @Service
 public class GeometryService {
     private static final double EPSILON = 1e-12;
-    public static final double MOVE_LENGTH = 0.00015;   // each movement distance
+    public static final double MOVE_LENGTH = 0.00015;
+    private static final int HEADING_COUNT = 16;
+    private static final double HEADING_INCREMENT = 360.0 / HEADING_COUNT;
+    // Coalesce nearby search states to limit memory. Check each candidate at its actual coordinates.
+    private static final double SEARCH_CELL_SIZE = MOVE_LENGTH / 16;
+    // Prioritize progress around obstructions while using the unweighted bound for the move budget.
+    private static final double DETOUR_DISTANCE_WEIGHT = 1.5;
+    private static final int MAX_SEARCH_EXPANSIONS = 40_000;
     /**
      * Calculates the Euclidean distance between two {@link LngLat} instances.     *
      *
@@ -54,8 +64,8 @@ public class GeometryService {
      */
     public LngLat nextPosition(LngLat start, double angle) {
         double theta = Math.toRadians(angle);
-        double newLng = start.lng() + MOVE_LENGTH * Math.cos(theta);
-        double newLat = start.lat() + MOVE_LENGTH * Math.sin(theta);
+        double newLng = angle == 90 || angle == 270 ? start.lng() : start.lng() + MOVE_LENGTH * Math.cos(theta);
+        double newLat = angle == 180 ? start.lat() : start.lat() + MOVE_LENGTH * Math.sin(theta);
         return new LngLat(newLng, newLat);
     }
 
@@ -72,7 +82,7 @@ public class GeometryService {
         if ((angle < 0) || (angle >= 360)){
             return false;
         }
-        return angle % 22.5 == 0;
+        return angle % HEADING_INCREMENT == 0;
     }
     /**
      * Returns {@code true} if the polygon has at least three vertices (assume first = last).
@@ -186,127 +196,173 @@ public class GeometryService {
         return intersections % 2 != 0;
     }
 
-    public List<LngLat> computePath(LngLat start, LngLat end, List<ArrayList<LngLat>> restrictedRegions, double maxMoves) {
-        LngLat current = start;
-        List<LngLat> flightPath = new ArrayList<>();
-        double moves = 0;
-        // Hover
-        flightPath.add(start);
-
-
-        while (!isClose(current, end) && moves < maxMoves) {
-            double currentAngle = movingDirection(current, end);
-            LngLat next = nextPosition(current, currentAngle);
-
-            // if nextPosition hits restricted region, move along border (rectangle)
-            if (restrictedRegions != null) {
-                for (ArrayList<LngLat> vertices : restrictedRegions) {
-                    Region region = new Region("name", vertices).expand();
-
-                    if (isInRegion(region.getOutsidePoint(), next, vertices)) {
-                        List<LngLat> pathAlongRegion = pathAvoidingRegion(current, end, region);
-                        flightPath.addAll(pathAlongRegion);
-                        flightPath.removeLast();    // avoid duplicate
-                        next = pathAlongRegion.getLast();
-                    }
-                }
-            }
-            flightPath.add(next);
-            current = next;
-            moves ++;
+    /**
+     * Plans a flight using fixed-length moves and returns an empty list if no safe route is found.
+     * A successful path includes the starting position and repeats the arrival position for the hover.
+     * The move budget counts movement steps.
+     */
+    public List<LngLat> computePath(LngLat start, LngLat end, List<ArrayList<LngLat>> restrictedRegions,
+                                    double maxMoves) {
+        if (start == null || end == null || !start.isValid() || !end.isValid()
+                || !Double.isFinite(maxMoves) || maxMoves < 0) {
+            return List.of();
+        }
+        int moveLimit = (int) maxMoves;
+        if (remainingMoves(start, end) > moveLimit) {
+            return List.of();
         }
 
-        // Final hover at destination
-        flightPath.add(current);
-        return flightPath;
-    }
-
-    // move along border, until edge nearest to the the end (destination)
-    private List<LngLat> pathAvoidingRegion(LngLat start, LngLat end, Region region) {
-        // take first 4 distinct vertices
-        List<LngLat> corners = new ArrayList<>();
-        for (int i = 0; i < 4; i++) {
-            corners.add(region.vertices().get(i));
+        List<RestrictedPolygon> obstacles = restrictedRegions == null ? List.of()
+                : restrictedRegions.stream().map(RestrictedPolygon::new).toList();
+        if (!isMovementClear(start, start, obstacles)) {
+            return List.of();
         }
 
-        // Find corner nearest to start and end
-        int sIdx = indexOfClosest(start, corners);
-        int eIdx = indexOfClosest(end, corners);
-
-        // Build & compare path for clockwise and counter-clockwise border paths
-        List<Integer> cw = indicesClockwise(sIdx, eIdx, 4);
-        List<Integer> ccw = indicesCounterClockwise(sIdx, eIdx, 4);
-        double cwLen = borderLength(cw, corners);
-        double ccwLen = borderLength(ccw, corners);
-
-        List<Integer> chosen = cwLen <= ccwLen ? cw : ccw;
-
-        // Build final path in List<LngLat>
+        // Keep the direct route when each step is safe. Search from the start if a detour is needed.
         List<LngLat> path = new ArrayList<>();
         path.add(start);
         LngLat current = start;
+        for (int moves = 0; moves < moveLimit && !isClose(current, end); moves++) {
+            LngLat next = nextPosition(current, movingDirection(current, end));
+            if (!isMovementClear(current, next, obstacles)) {
+                return searchRoute(start, end, obstacles, moveLimit);
+            }
+            path.add(next);
+            current = next;
+        }
+        if (!isClose(current, end)) {
+            return searchRoute(start, end, obstacles, moveLimit);
+        }
+        path.add(current);
+        return path;
+    }
 
-        for (int idx : chosen) {
-            LngLat nextCorner = corners.get(idx);
-            if (!isClose(path.get(path.size() - 1), nextCorner)) {
-                while (!isClose(current, nextCorner)) {
-                    double movingDirection = movingDirection(current, nextCorner);
-                    LngLat next = nextPosition(current, movingDirection);
-                    path.add(next);
-                    current = next;
+    private List<LngLat> searchRoute(LngLat start, LngLat end, List<RestrictedPolygon> obstacles, int moveLimit) {
+        PriorityQueue<RouteNode> frontier = new PriorityQueue<>(Comparator.comparingDouble(RouteNode::score)
+                .thenComparingDouble(RouteNode::remainingMoves));
+        Map<RouteCell, Integer> bestMoves = new HashMap<>();
+        frontier.add(new RouteNode(start, null, 0, remainingMoves(start, end)));
+        bestMoves.put(RouteCell.at(start), 0);
+
+        int expanded = 0;
+        while (!frontier.isEmpty() && expanded < MAX_SEARCH_EXPANSIONS) {
+            RouteNode current = frontier.remove();
+            if (current.moves() != bestMoves.get(RouteCell.at(current.position()))) {
+                continue;
+            }
+            if (current.moves() == moveLimit) {
+                continue;
+            }
+            expanded++;
+            int nextMoves = current.moves() + 1;
+            for (int heading = 0; heading < HEADING_COUNT; heading++) {
+                LngLat next = nextPosition(current.position(), heading * HEADING_INCREMENT);
+                double remaining = remainingMoves(next, end);
+                if (nextMoves + remaining > moveLimit) {
+                    continue;
                 }
+                boolean arrived = isClose(next, end);
+                RouteCell cell = RouteCell.at(next);
+                if (!arrived && (nextMoves == moveLimit
+                        || nextMoves >= bestMoves.getOrDefault(cell, Integer.MAX_VALUE))) {
+                    continue;
+                }
+                if (!isMovementClear(current.position(), next, obstacles)) {
+                    continue;
+                }
+                RouteNode candidate = new RouteNode(next, current, nextMoves, remaining);
+                if (arrived) {
+                    return buildPath(candidate);
+                }
+                bestMoves.put(cell, nextMoves);
+                frontier.add(candidate);
             }
         }
-        path.removeFirst();
+        return List.of();
+    }
+
+    private double remainingMoves(LngLat position, LngLat end) {
+        // Straight-line lower bound accounting for the permitted stopping distance.
+        return Math.max(0, (euclidean(position, end) - EPSILON) / MOVE_LENGTH - 1);
+    }
+
+    private List<LngLat> buildPath(RouteNode arrival) {
+        List<LngLat> path = new ArrayList<>();
+        for (RouteNode node = arrival; node != null; node = node.previous()) {
+            path.add(node.position());
+        }
+        Collections.reverse(path);
+        path.add(arrival.position());
         return path;
     }
 
-    private int indexOfClosest(LngLat p, List<LngLat> corners) {
-        int bestIdx = 0;
-        double bestDist = euclidean(p, corners.get(0));
-        for (int i = 1; i < corners.size(); i++) {
-            double d = euclidean(p, corners.get(i));
-            if (d < bestDist) {
-                bestDist = d;
-                bestIdx = i;
+    private boolean isMovementClear(LngLat from, LngLat to, List<RestrictedPolygon> obstacles) {
+        return to.isValid() && obstacles.stream().noneMatch(obstacle -> obstacle.blocks(from, to));
+    }
+
+    private record RouteNode(LngLat position, RouteNode previous, int moves, double remainingMoves) {
+        double score() {
+            return moves + DETOUR_DISTANCE_WEIGHT * remainingMoves;
+        }
+    }
+
+    private record RouteCell(long lng, long lat) {
+        static RouteCell at(LngLat position) {
+            return new RouteCell(Math.round(position.lng() / SEARCH_CELL_SIZE),
+                    Math.round(position.lat() / SEARCH_CELL_SIZE));
+        }
+    }
+
+    final class RestrictedPolygon {
+        private final List<LngLat> vertices;
+        private final Path2D.Double interior;
+        private final double minLng;
+        private final double maxLng;
+        private final double minLat;
+        private final double maxLat;
+
+        RestrictedPolygon(List<LngLat> vertices) {
+            this.vertices = List.copyOf(vertices);
+            interior = new Path2D.Double(Path2D.WIND_EVEN_ODD);
+            LngLat first = this.vertices.getFirst();
+            interior.moveTo(first.lng(), first.lat());
+            for (int i = 1; i < this.vertices.size(); i++) {
+                LngLat vertex = this.vertices.get(i);
+                interior.lineTo(vertex.lng(), vertex.lat());
             }
+            interior.closePath();
+            // Read extrema from the vertices so min + width rounding cannot shrink the bounds.
+            minLng = this.vertices.stream().mapToDouble(LngLat::lng).min().orElseThrow();
+            maxLng = this.vertices.stream().mapToDouble(LngLat::lng).max().orElseThrow();
+            minLat = this.vertices.stream().mapToDouble(LngLat::lat).min().orElseThrow();
+            maxLat = this.vertices.stream().mapToDouble(LngLat::lat).max().orElseThrow();
         }
-        return bestIdx;
-    }
 
-    // clockwise indices from sIdx to eIdx
-    private List<Integer> indicesClockwise(int sIdx, int eIdx, int n) {
-        List<Integer> path = new ArrayList<>();
-        int i = sIdx;
-        while (true) {
-            path.add(i);
-            if (i == eIdx) break;
-            i = (i + 1) % n;
-        }
-        return path;
-    }
+        boolean blocks(LngLat from, LngLat to) {
+            // Strict comparisons keep segments that just touch the bounding box.
+            if (Math.max(from.lng(), to.lng()) < minLng
+                    || Math.min(from.lng(), to.lng()) > maxLng
+                    || Math.max(from.lat(), to.lat()) < minLat
+                    || Math.min(from.lat(), to.lat()) > maxLat) {
+                return false;
+            }
+            if (interior.contains(from.lng(), from.lat()) || interior.contains(to.lng(), to.lat())) {
+                return true;
+            }
 
-    // counter-clockwise indices from sIdx to eIdx
-    private List<Integer> indicesCounterClockwise(int sIdx, int eIdx, int n) {
-        List<Integer> path = new ArrayList<>();
-        int i = sIdx;
-        while (true) {
-            path.add(i);
-            if (i == eIdx) break;
-            i = (i - 1 + n) % n;
+            LngLat edgeStart = vertices.getLast();
+            for (LngLat edgeEnd : vertices) {
+                if (edgeStart.lng().doubleValue() == edgeEnd.lng()
+                        && edgeStart.lat().doubleValue() == edgeEnd.lat()) {
+                    continue;
+                }
+                if (isIntersects(from, to, edgeStart, edgeEnd)) {
+                    return true;
+                }
+                edgeStart = edgeEnd;
+            }
+            return false;
         }
-        return path;
-    }
-
-    // distance travelled from start corner
-    private double borderLength(List<Integer> indices, List<LngLat> corners) {
-        double sum = 0.0;
-        for (int i = 1; i < indices.size(); i++) {
-            LngLat a = corners.get(indices.get(i - 1));
-            LngLat b = corners.get(indices.get(i));
-            sum += euclidean(a, b);
-        }
-        return sum;
     }
 
     // find the closest valid moving angle based on two given lnglat
@@ -320,7 +376,7 @@ public class GeometryService {
             angleDegrees += 360;
         }
 
-        double validAngle = Math.round(angleDegrees / 22.5) * 22.5;
+        double validAngle = Math.round(angleDegrees / HEADING_INCREMENT) * HEADING_INCREMENT;
         // Potential edge case
         if (validAngle == 360) {
             validAngle = 0;

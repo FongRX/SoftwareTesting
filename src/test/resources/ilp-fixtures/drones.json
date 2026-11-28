@@ -1,0 +1,41 @@
+[
+  {
+    "id": "ambient",
+    "name": "Ambient drone",
+    "capability": {
+      "cooling": false,
+      "heating": false,
+      "capacity": 5,
+      "maxMoves": 150,
+      "costPerMove": 0.5,
+      "costInitial": 1,
+      "costFinal": 1
+    }
+  },
+  {
+    "id": "cooler",
+    "name": "Cooling drone",
+    "capability": {
+      "cooling": true,
+      "heating": false,
+      "capacity": 5,
+      "maxMoves": 150,
+      "costPerMove": 0.5,
+      "costInitial": 1,
+      "costFinal": 1
+    }
+  },
+  {
+    "id": "heater",
+    "name": "Heating drone",
+    "capability": {
+      "cooling": false,
+      "heating": true,
+      "capacity": 5,
+      "maxMoves": 150,
+      "costPerMove": 0.5,
+      "costInitial": 1,
+      "costFinal": 1
+    }
+  }
+]
