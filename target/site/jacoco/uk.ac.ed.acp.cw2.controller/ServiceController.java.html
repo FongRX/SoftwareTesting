@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServiceController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.controller</a> &gt; <span class="el_source">ServiceController.java</span></div><h1>ServiceController.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.controller;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.ServletRequestBindingException;
+import org.springframework.web.bind.annotation.*;
+import uk.ac.ed.acp.cw2.data.*;
+import uk.ac.ed.acp.cw2.dto.*;
+import uk.ac.ed.acp.cw2.service.*;
+
+import java.net.URL;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Controller class that handles various HTTP endpoints for the application.
+ * Provides functionality for serving the index page, retrieving a static UUID,
+ * and managing key-value pairs through POST requests.
+ */
+@RestController()
+@RequestMapping(&quot;/api/v1&quot;)
+public class ServiceController {
+
+<span class="fc" id="L26">    private static final Logger logger = LoggerFactory.getLogger(ServiceController.class);</span>
+    private final GeometryService geometryService;
+    private final DroneService droneService;
+    private final DeliveryService deliveryService;
+
+<span class="fc" id="L31">    public ServiceController(GeometryService geometryService, DroneService droneService, DeliveryService deliveryService) {</span>
+<span class="fc" id="L32">        this.geometryService = geometryService;</span>
+<span class="fc" id="L33">        this.droneService = droneService;</span>
+<span class="fc" id="L34">        this.deliveryService = deliveryService;</span>
+<span class="fc" id="L35">    }</span>
+    @Value(&quot;${ilp.service.url}&quot;)
+    public URL serviceUrl;
+
+
+    @GetMapping(&quot;/&quot;)
+    public String index() {
+<span class="nc" id="L42">        return &quot;&lt;html&gt;&lt;body&gt;&quot; +</span>
+                &quot;&lt;h1&gt;Welcome from ILP&lt;/h1&gt;&quot; +
+                &quot;&lt;h4&gt;ILP-REST-Service-URL:&lt;/h4&gt; &lt;a href=\&quot;&quot; + serviceUrl + &quot;\&quot; target=\&quot;_blank\&quot;&gt; &quot; + serviceUrl+ &quot; &lt;/a&gt;&quot; +
+                &quot;&lt;/body&gt;&lt;/html&gt;&quot;;
+    }
+
+    @GetMapping(&quot;/uid&quot;)
+    public String uid() {
+<span class="fc" id="L50">        logger.info(&quot;GET /api/v1/uid&quot;);</span>
+<span class="fc" id="L51">        return &quot;s2568597&quot;;</span>
+    }
+
+    @PostMapping(&quot;/distanceTo&quot;)
+    public ResponseEntity&lt;Double&gt; distanceTo(@RequestBody TwoPositionsRequest request) {
+<span class="fc" id="L56">        logger.info(&quot;POST /api/v1/distanceTo&quot;);</span>
+<span class="pc bpc" id="L57" title="2 of 6 branches missed.">        if (request == null || request.position1() == null || request.position2() == null) {</span>
+<span class="fc" id="L58">            logger.warn(&quot;Bad request: missing position data&quot;);</span>
+<span class="fc" id="L59">            return ResponseEntity.badRequest().build();</span>
+        }
+
+        // Validate positions
+<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (!request.position1().isValid() || !request.position2().isValid()) {</span>
+<span class="fc" id="L64">            logger.warn(&quot;Bad request: Invalid longitude/latitude values in request: {}&quot;, request);</span>
+<span class="fc" id="L65">            return ResponseEntity.badRequest().build();</span>
+        }
+
+<span class="fc" id="L68">        Double distance = geometryService.euclidean(request.position1(), request.position2());</span>
+<span class="fc" id="L69">        return ResponseEntity.ok(distance);</span>
+    }
+
+    @PostMapping(&quot;/isCloseTo&quot;)
+    public ResponseEntity&lt;Boolean&gt; isCloseTo(@RequestBody TwoPositionsRequest request) {
+<span class="fc" id="L74">        logger.info(&quot;POST /api/v1/isCloseTo&quot;);</span>
+<span class="pc bpc" id="L75" title="3 of 6 branches missed.">        if (request == null || request.position1() == null || request.position2() == null) {</span>
+<span class="nc" id="L76">            logger.warn(&quot;Bad request: missing position data&quot;);</span>
+<span class="nc" id="L77">            return ResponseEntity.badRequest().build();</span>
+        }
+
+        // Validate positions
+<span class="pc bpc" id="L81" title="1 of 4 branches missed.">        if (!request.position1().isValid() || !request.position2().isValid()) {</span>
+<span class="fc" id="L82">            logger.warn(&quot;Bad request: Invalid longitude/latitude values in request: {}&quot;, request);</span>
+<span class="fc" id="L83">            return ResponseEntity.badRequest().build();</span>
+        }
+
+<span class="fc" id="L86">        Boolean isCloseTo= geometryService.isClose(request.position1(), request.position2());</span>
+<span class="fc" id="L87">        return ResponseEntity.ok(isCloseTo);</span>
+    }
+
+    @PostMapping(&quot;/nextPosition&quot;)
+    public ResponseEntity&lt;LngLat&gt; nextPosition(@RequestBody NextPositionRequest request) {
+<span class="fc" id="L92">        logger.info(&quot;POST /api/v1/nextPosition&quot;);</span>
+<span class="pc bpc" id="L93" title="1 of 6 branches missed.">        if (request == null || request.start() == null || request.angle() == null) {</span>
+<span class="fc" id="L94">            logger.warn(&quot;Bad request: missing data&quot;);</span>
+<span class="fc" id="L95">            return ResponseEntity.badRequest().build();</span>
+        }
+
+        // Validate start position
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (!request.start().isValid()) {</span>
+<span class="nc" id="L100">            logger.warn(&quot;Bad request: Invalid start position in request: {}&quot;, request.start());</span>
+<span class="nc" id="L101">            return ResponseEntity.badRequest().build();</span>
+        }
+
+        // Validate angle
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (!geometryService.isValidAngle(request.angle())) {</span>
+<span class="fc" id="L106">            logger.warn(&quot;Bad request: nextPosition: invalid angle: {}&quot;, request.angle());</span>
+<span class="fc" id="L107">            return ResponseEntity.badRequest().build();</span>
+        }
+
+<span class="fc" id="L110">        LngLat nextPosition = geometryService.nextPosition(request.start(), request.angle());</span>
+<span class="fc" id="L111">        return ResponseEntity.ok(nextPosition);</span>
+    }
+
+    @PostMapping(&quot;/isInRegion&quot;)
+    public ResponseEntity&lt;Boolean&gt; isInRegion(@RequestBody IsInRegionRequest request) {
+<span class="fc" id="L116">        logger.info(&quot;POST /api/v1/isInRegion&quot;);</span>
+<span class="pc bpc" id="L117" title="3 of 6 branches missed.">        if (request == null || request.position() == null || request.region() == null ||</span>
+<span class="pc bpc" id="L118" title="1 of 4 branches missed.">                request.region().vertices() == null || request.region().name() == null ||</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">                request.region().vertices().size() &lt; 4) {</span>
+<span class="fc" id="L120">            logger.warn(&quot;Bad request: missing data or invalid polygon as region).&quot;);</span>
+<span class="fc" id="L121">            return ResponseEntity.badRequest().build();</span>
+        }
+
+<span class="fc" id="L124">        LngLat testPoint = request.position();</span>
+<span class="fc" id="L125">        Region region = request.region();</span>
+
+        // Validate test point and region vertices
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">        if (!testPoint.isValid()) {</span>
+<span class="nc" id="L129">            logger.warn(&quot;Bad request: Invalid test position in request: {}&quot;, testPoint);</span>
+<span class="nc" id="L130">            return ResponseEntity.badRequest().build();</span>
+        }
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        for (LngLat v : region.vertices()) {</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">            if (!v.isValid()) {</span>
+<span class="nc" id="L134">                logger.warn(&quot;Bad request: Invalid vertex in request: {}&quot;, v);</span>
+<span class="nc" id="L135">                return ResponseEntity.badRequest().build();</span>
+            }
+<span class="fc" id="L137">        }</span>
+
+        // Validate closed region
+<span class="pc bpc" id="L140" title="1 of 4 branches missed.">        if (!geometryService.isClosed(region.vertices()) || !geometryService.hasAtLeastThreeVertices(region.vertices())) {</span>
+<span class="fc" id="L141">            logger.warn(&quot;Bad request: Region not closed or insufficient unique vertices.&quot;);</span>
+<span class="fc" id="L142">            return ResponseEntity.badRequest().build();</span>
+        }
+
+        // Ray casting
+<span class="fc" id="L146">        LngLat castPoint = region.getOutsidePoint();</span>
+<span class="fc" id="L147">        boolean inside = geometryService.isInRegion(castPoint, testPoint, region.vertices());</span>
+<span class="fc" id="L148">        return ResponseEntity.ok(inside);</span>
+    }
+
+    // ========== 2) STATIC QUERIES ==========
+    @GetMapping(&quot;/dronesWithCooling/{state}&quot;)
+    public ResponseEntity&lt;List&lt;String&gt;&gt; dronesWithCooling(@PathVariable boolean state) {
+<span class="nc" id="L154">        logger.info(&quot;GET /api/v1/dronesWithCooling/&quot; + state);</span>
+<span class="nc" id="L155">        return ResponseEntity.ok(droneService.findDronesWithCooling(state));</span>
+    }
+
+    @GetMapping(&quot;/droneDetails/{id}&quot;)
+    public ResponseEntity&lt;?&gt; droneDetails(@PathVariable String id) {
+<span class="nc" id="L160">        logger.info(&quot;GET /api/v1/droneDetails/&quot; + id);</span>
+<span class="nc" id="L161">        return droneService.findDroneDetailsById(id)</span>
+<span class="nc" id="L162">                .&lt;ResponseEntity&lt;?&gt;&gt;map(ResponseEntity::ok)</span>
+<span class="nc" id="L163">                .orElseGet(() -&gt; ResponseEntity.notFound().build());</span>
+    }
+
+    // ========== 3) DYNAMIC QUERIES ==========
+    @GetMapping(&quot;/queryAsPath/{attribute}/{value}&quot;)
+    public ResponseEntity&lt;List&lt;String&gt;&gt; queryAsPath(@PathVariable String attribute, @PathVariable String value) {
+<span class="nc" id="L169">        logger.info(&quot;GET /api/v1/queryAsPath/&quot; + attribute + &quot;/&quot; + value);</span>
+<span class="nc" id="L170">        return ResponseEntity.ok(droneService.queryDronesAsPath(attribute, value));</span>
+    }
+
+    @PostMapping(&quot;/query&quot;)
+    public ResponseEntity&lt;List&lt;String&gt;&gt; query(@RequestBody List&lt;QueryRequest&gt; request) {
+<span class="nc" id="L175">        logger.info(&quot;POST /api/v1/query&quot;);</span>
+<span class="nc" id="L176">        return ResponseEntity.ok(droneService.queryDrones(request));</span>
+    }
+
+    // ========== 4) Drone availability queries ===========
+    @PostMapping(&quot;/queryAvailableDrones&quot;)
+    public ResponseEntity&lt;List&lt;String&gt;&gt; queryAvailableDrones(@RequestBody List&lt;MedDispatchRec&gt; request) {
+<span class="fc" id="L182">        logger.info(&quot;POST /api/v1/queryAvailableDrones&quot;);</span>
+<span class="fc" id="L183">        return ResponseEntity.ok(droneService.queryAvailableDrones(request));</span>
+    }
+
+    @ExceptionHandler(DeliveryService.DuplicateDispatchIdException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; duplicateDispatchId(DeliveryService.DuplicateDispatchIdException error) {
+<span class="fc" id="L188">        return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, error.getMessage()));</span>
+    }
+
+    @PostMapping(&quot;/calcDeliveryPath&quot;)
+    public ResponseEntity&lt;CalcDeliveryPathResponse&gt; calcDeliveryPath(@RequestBody List&lt;MedDispatchRec&gt; request) {
+<span class="fc" id="L193">        logger.info(&quot;POST /api/v1/calcDeliveryPath&quot;);</span>
+<span class="fc" id="L194">        CalcDeliveryPathResponse plan = deliveryService.calcDeliveryPath(request);</span>
+<span class="fc" id="L195">        return ResponseEntity.ok(plan);</span>
+    }
+
+    @PostMapping(&quot;/calcDeliveryPathAsGeoJson&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; calcDeliveryPathAsGeoJson(
+            @RequestBody List&lt;MedDispatchRec&gt; dispatches) {
+<span class="fc" id="L201">        logger.info(&quot;POST /api/v1/calcDeliveryPathAsGeoJson&quot;);</span>
+<span class="fc" id="L202">        CalcDeliveryPathResponse deliveryPath = deliveryService.calcDeliveryPath(dispatches);</span>
+
+        // List&lt;List&lt;Double&gt;&gt; like [[lng, lat], [lng, lat], ...]
+<span class="fc" id="L205">        List&lt;List&lt;Double&gt;&gt; coords = deliveryService.buildGeoJsonCoordinates(deliveryPath);</span>
+<span class="pc bpc" id="L206" title="1 of 2 branches missed.">        if (coords.isEmpty()) {</span>
+<span class="fc" id="L207">            return ResponseEntity.ok(Map.of(&quot;type&quot;, &quot;FeatureCollection&quot;, &quot;features&quot;, List.of()));</span>
+        }
+
+<span class="nc" id="L210">        Map&lt;String, Object&gt; geometry = Map.of(</span>
+                &quot;type&quot;, &quot;LineString&quot;,
+                &quot;coordinates&quot;, coords
+        );
+
+<span class="nc" id="L215">        Map&lt;String, Object&gt; feature = Map.of(</span>
+                &quot;type&quot;, &quot;Feature&quot;,
+<span class="nc" id="L217">                &quot;properties&quot;, Map.of(),   // or some metadata if you want</span>
+                &quot;geometry&quot;, geometry
+        );
+
+<span class="nc" id="L221">        Map&lt;String, Object&gt; featureCollection = Map.of(</span>
+                &quot;type&quot;, &quot;FeatureCollection&quot;,
+<span class="nc" id="L223">                &quot;features&quot;, List.of(feature)</span>
+        );
+
+        // Spring will turn this Map into proper JSON
+<span class="nc" id="L227">        return ResponseEntity.ok(featureCollection);</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

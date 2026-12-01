@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DroneService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.service</a> &gt; <span class="el_source">DroneService.java</span></div><h1>DroneService.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.service;
+
+import org.springframework.stereotype.Service;
+import uk.ac.ed.acp.cw2.data.LngLat;
+import uk.ac.ed.acp.cw2.dto.*;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static java.lang.Double.parseDouble;
+import static java.lang.Boolean.parseBoolean;
+import static java.lang.Integer.parseInt;
+
+@Service
+public class DroneService {
+    private final IlpDataService ilpDataService;
+    private final GeometryService geometryService;
+<span class="fc" id="L21">    public DroneService(IlpDataService ilpDataService, GeometryService geometryService) {</span>
+<span class="fc" id="L22">        this.ilpDataService = ilpDataService;</span>
+<span class="fc" id="L23">        this.geometryService = geometryService;</span>
+<span class="fc" id="L24">    }</span>
+    public List&lt;String&gt; findDronesWithCooling(boolean state) {
+<span class="nc" id="L26">        return ilpDataService.getDrones().stream()</span>
+<span class="nc bnc" id="L27" title="All 2 branches missed.">                .filter(d -&gt; d.capability().cooling() == state)</span>
+<span class="nc" id="L28">                .map(DroneDto::id)</span>
+<span class="nc" id="L29">                .map(String::valueOf)</span>
+<span class="nc" id="L30">                .toList();</span>
+    }
+    public Optional&lt;DroneDto&gt; findDroneDetailsById(String id) {
+<span class="fc" id="L33">        return ilpDataService.getDrones().stream()</span>
+<span class="fc" id="L34">                .filter(d -&gt; d.id().equals(id))</span>
+<span class="fc" id="L35">                .findFirst();</span>
+    }
+
+    public List&lt;String&gt; queryDronesAsPath(String attribute, String value) {
+<span class="nc" id="L39">        Query query = new Query(attribute.trim().toLowerCase(), &quot;=&quot;, value);</span>
+
+<span class="nc" id="L41">        return ilpDataService.getDrones().stream()</span>
+<span class="nc" id="L42">                .filter(d -&gt; matches(d, query))</span>
+<span class="nc" id="L43">                .map(DroneDto::id)</span>
+<span class="nc" id="L44">                .toList();</span>
+    }
+
+    public List&lt;String&gt; queryDrones(List&lt;QueryRequest&gt; queryRequests) {
+<span class="nc" id="L48">        final var normalized = queryRequests.stream()</span>
+<span class="nc" id="L49">                .map(q -&gt; new Query(q.attribute().trim().toLowerCase(),</span>
+<span class="nc" id="L50">                        q.operator().trim(),</span>
+<span class="nc" id="L51">                        q.value().trim()))</span>
+<span class="nc" id="L52">                .toList();</span>
+
+<span class="nc" id="L54">        return ilpDataService.getDrones().stream()</span>
+<span class="nc" id="L55">                .filter(d -&gt; matchesAll(d, normalized))</span>
+<span class="nc" id="L56">                .map(DroneDto::id)</span>
+<span class="nc" id="L57">                .toList();</span>
+    }
+<span class="nc" id="L59">    private record Query(String attr, String op, String val) {}</span>
+
+    private boolean matchesAll(DroneDto d, List&lt;Query&gt; queries) {
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        for (var q : queries) {</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            if (!matches(d, q)) return false;</span>
+<span class="nc" id="L64">        }</span>
+<span class="nc" id="L65">        return true;</span>
+    }
+
+    private boolean matches(DroneDto d, Query q) {
+<span class="nc bnc" id="L69" title="All 10 branches missed.">        return switch (q.attr) {</span>
+<span class="nc" id="L70">            case &quot;id&quot; -&gt; String.valueOf(d.id()).equals(q.val());</span>
+<span class="nc" id="L71">            case &quot;name&quot; -&gt; String.valueOf(d.name()).equals(q.val());</span>
+
+            // capability
+<span class="nc" id="L74">            case &quot;capacity&quot; -&gt; compareNumeric(d.capability().capacity(), q);</span>
+<span class="nc" id="L75">            case &quot;maxmoves&quot; -&gt; compareNumeric((double)d.capability().maxMoves(), q);</span>
+<span class="nc" id="L76">            case &quot;costpermove&quot; -&gt; compareNumeric(d.capability().costPerMove(), q);</span>
+<span class="nc" id="L77">            case &quot;costinitial&quot; -&gt; compareNumeric(d.capability().costInitial(), q);</span>
+<span class="nc" id="L78">            case &quot;costfinal&quot; -&gt; compareNumeric(d.capability().costFinal(), q);</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">            case &quot;cooling&quot; -&gt; d.capability().cooling() == parseBoolean(q.val());</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">            case &quot;heating&quot; -&gt; d.capability().heating() == parseBoolean(q.val());</span>
+
+<span class="nc" id="L82">            default -&gt; false; // unknown attribute</span>
+        };
+    }
+
+    private static boolean compareNumeric(double actual, Query q) {
+<span class="nc" id="L87">        Double attrValue = parseDouble(q.val);</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (attrValue == null) return false;</span>
+<span class="nc bnc" id="L89" title="All 5 branches missed.">        return switch (q.op) {</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">            case &quot;=&quot;  -&gt; Double.compare(actual, attrValue) == 0;</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">            case &quot;!=&quot; -&gt; Double.compare(actual, attrValue) != 0;</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">            case &quot;&lt;&quot;  -&gt; actual &lt;  attrValue;</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">            case &quot;&gt;&quot;  -&gt; actual &gt;  attrValue;</span>
+<span class="nc" id="L94">            default   -&gt; false;</span>
+        };
+    }
+
+    // check drones that satisfy all medDispatchRecs in ONE go
+    public List&lt;String&gt; queryAvailableDrones(List&lt;MedDispatchRec&gt; medDispatchRecs) {
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (!hasValidDispatchCapacities(medDispatchRecs)) {</span>
+<span class="fc" id="L101">            return List.of();</span>
+        }
+
+<span class="fc" id="L104">        List&lt;DroneDto&gt; drones = ilpDataService.getDrones();</span>
+<span class="fc" id="L105">        List&lt;DroneForServicePointDto&gt; dronesForServicePoints = ilpDataService.getDronesForServicePoints();</span>
+
+        // Build map of each droneId -&gt; all its availability slots
+<span class="fc" id="L108">        Map&lt;String, List&lt;DroneForServicePointDto.DroneAvailability.AvailabilitySlot&gt;&gt; availability = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        for (DroneForServicePointDto servicePoint : dronesForServicePoints) {</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">            for (DroneForServicePointDto.DroneAvailability droneAvailability : servicePoint.drones()) {</span>
+<span class="fc" id="L111">                String droneId = droneAvailability.id();</span>
+<span class="fc" id="L112">                availability.computeIfAbsent(droneId, k -&gt; new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L113">                        .addAll(droneAvailability.availability());</span>
+<span class="fc" id="L114">            }</span>
+<span class="fc" id="L115">        }</span>
+
+<span class="fc" id="L117">        double totalCapacity = medDispatchRecs.stream()</span>
+<span class="fc" id="L118">                .map(MedDispatchRec::requirements)</span>
+<span class="fc" id="L119">                .mapToDouble(MedDispatchRec.Requirements::capacity)</span>
+<span class="fc" id="L120">                .sum();</span>
+
+<span class="fc" id="L122">        return drones.stream()</span>
+<span class="fc" id="L123">                .filter(drone -&gt; canHandleAll(drone, medDispatchRecs, availability.get(drone.id())))</span>
+<span class="fc" id="L124">                .filter(drone -&gt; canCarryAllInOneGo(drone, totalCapacity))</span>
+<span class="fc" id="L125">                .map(DroneDto::id)</span>
+<span class="fc" id="L126">                .toList();</span>
+    }
+    private boolean canCarryAllInOneGo(DroneDto drone, double totalCapacity) {
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        return drone.capability().capacity() &gt;= totalCapacity;</span>
+    }
+    // check drones that satisfy all medDispatchRecs in multiple goes
+    public List&lt;String&gt; queryAvailableDronesNoCapacity(List&lt;MedDispatchRec&gt; medDispatchRecs) {
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (!hasValidDispatchCapacities(medDispatchRecs)) {</span>
+<span class="fc" id="L134">            return List.of();</span>
+        }
+
+<span class="fc" id="L137">        List&lt;DroneDto&gt; drones = ilpDataService.getDrones();</span>
+<span class="fc" id="L138">        List&lt;DroneForServicePointDto&gt; dronesForServicePoints = ilpDataService.getDronesForServicePoints();</span>
+
+        // Build map of each droneId -&gt; all its availability slots
+<span class="fc" id="L141">        Map&lt;String, List&lt;DroneForServicePointDto.DroneAvailability.AvailabilitySlot&gt;&gt; availability = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        for (DroneForServicePointDto servicePoint : dronesForServicePoints) {</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            for (DroneForServicePointDto.DroneAvailability droneAvailability : servicePoint.drones()) {</span>
+<span class="fc" id="L144">                String droneId = droneAvailability.id();</span>
+<span class="fc" id="L145">                availability.computeIfAbsent(droneId, k -&gt; new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L146">                        .addAll(droneAvailability.availability());</span>
+<span class="fc" id="L147">            }</span>
+<span class="fc" id="L148">        }</span>
+
+<span class="fc" id="L150">        return drones.stream()</span>
+<span class="fc" id="L151">                .filter(drone -&gt; canHandleAll(drone, medDispatchRecs, availability.get(drone.id())))</span>
+<span class="fc" id="L152">                .map(DroneDto::id)</span>
+<span class="fc" id="L153">                .toList();</span>
+    }
+
+    private boolean hasValidDispatchCapacities(List&lt;MedDispatchRec&gt; dispatches) {
+<span class="pc bpc" id="L157" title="2 of 4 branches missed.">        if (dispatches == null || dispatches.isEmpty()) {</span>
+<span class="nc" id="L158">            return false;</span>
+        }
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        for (MedDispatchRec dispatch : dispatches) {</span>
+<span class="pc bpc" id="L161" title="2 of 4 branches missed.">            if (dispatch == null || dispatch.requirements() == null) {</span>
+<span class="nc" id="L162">                return false;</span>
+            }
+<span class="fc" id="L164">            Double capacity = dispatch.requirements().capacity();</span>
+<span class="fc bfc" id="L165" title="All 6 branches covered.">            if (capacity == null || !Double.isFinite(capacity) || capacity &lt; 0) {</span>
+<span class="fc" id="L166">                return false;</span>
+            }
+<span class="fc" id="L168">        }</span>
+<span class="fc" id="L169">        return true;</span>
+    }
+
+    public List&lt;String&gt; sortByServicePointDistance(List&lt;String&gt; droneIDs, LngLat destination) {
+<span class="pc bpc" id="L173" title="3 of 6 branches missed.">        if (droneIDs == null || droneIDs.isEmpty() || destination == null) {</span>
+<span class="nc" id="L174">            return List.of();</span>
+        }
+
+<span class="fc" id="L177">        return droneIDs.stream()</span>
+<span class="fc" id="L178">                .sorted(Comparator.comparingDouble(droneId -&gt; {</span>
+<span class="nc" id="L179">                    LngLat spLoc = findServicePointLocationForDrone(droneId);</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">                    if (spLoc == null) {</span>
+                        // If no service point, treat as &quot;very far away&quot;
+<span class="nc" id="L182">                        return Double.POSITIVE_INFINITY;</span>
+                    }
+<span class="nc" id="L184">                    return geometryService.euclidean(spLoc, destination);</span>
+                }))
+<span class="fc" id="L186">                .collect(Collectors.toList());</span>
+    }
+
+
+    /** Check one drone -&gt; all MedDispatcheRec */
+    private boolean canHandleAll(DroneDto drone, List&lt;MedDispatchRec&gt; medDispatchRecs,
+                                 List&lt;DroneForServicePointDto.DroneAvailability.AvailabilitySlot&gt; slots) {
+<span class="pc bpc" id="L193" title="1 of 4 branches missed.">        if (slots == null || slots.isEmpty()) {</span>
+<span class="fc" id="L194">            return false;</span>
+        }
+
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        for (MedDispatchRec rec : medDispatchRecs) {</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">            if (!matchesRequirements(drone, rec, slots)) {</span>
+<span class="fc" id="L199">                return false;</span>
+            }
+<span class="fc" id="L201">        }</span>
+<span class="fc" id="L202">        return true;</span>
+    }
+
+    /** Check one drone -&gt; one MedDispatchRec (capabilities + availability). */
+    private boolean matchesRequirements(DroneDto drone, MedDispatchRec rec,
+                                        List&lt;DroneForServicePointDto.DroneAvailability.AvailabilitySlot&gt; slots) {
+
+<span class="fc" id="L209">        DroneDto.Capability cap = drone.capability();</span>
+<span class="fc" id="L210">        MedDispatchRec.Requirements req = rec.requirements();</span>
+
+        // capacity, cooling, heating
+<span class="fc bfc" id="L213" title="All 10 branches covered.">        if (req.capacity() &gt; cap.capacity() || req.cooling() &amp;&amp; !cap.cooling() || req.heating() &amp;&amp; !cap.heating()) {</span>
+<span class="fc" id="L214">            return false;</span>
+        }
+
+        // approx maxCost
+<span class="fc bfc" id="L218" title="All 2 branches covered.">        if (req.maxCost() != null) {</span>
+<span class="fc" id="L219">            LngLat from = findServicePointLocationForDrone(drone.id());</span>
+<span class="fc" id="L220">            LngLat to = new LngLat(rec.delivery().lng(), rec.delivery().lat());</span>
+<span class="fc" id="L221">            List&lt;ArrayList&lt;LngLat&gt;&gt; restrictedRegions = ilpDataService.getRestrictedAreas()</span>
+<span class="fc" id="L222">                    .stream().map(RestrictedAreaDto::vertices).toList();</span>
+
+<span class="fc" id="L224">            List&lt;LngLat&gt; path = geometryService.computePath(from, to, restrictedRegions, cap.maxMoves());</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">            if (path.isEmpty()) {</span>
+<span class="fc" id="L226">                return false;</span>
+            }
+<span class="fc" id="L228">            int approxMoves = path.size();</span>
+<span class="fc" id="L229">            double approxCost =  approxMoves * drone.capability().costPerMove() + drone.capability().costInitial() + drone.capability().costFinal();</span>
+
+<span class="fc bfc" id="L231" title="All 2 branches covered.">            if (approxCost &gt; req.maxCost()) {</span>
+<span class="fc" id="L232">                return false;</span>
+            }
+        }
+
+        // date &amp; time availability
+        // If date or time missing, we treat as &quot;no time restriction&quot;
+<span class="fc bfc" id="L238" title="All 4 branches covered.">        if (rec.date() == null || rec.time() == null) {</span>
+<span class="fc" id="L239">            return true;</span>
+        }
+<span class="fc" id="L241">        return isAvailableAt(slots, rec.date(), rec.time());</span>
+    }
+
+    private boolean isAvailableAt(List&lt;DroneForServicePointDto.DroneAvailability.AvailabilitySlot&gt; slots,
+                                  LocalDate date, LocalTime time) {
+
+        // check dayOfWeek &amp; time range
+<span class="fc" id="L248">        DayOfWeek dayOfWeek = date.getDayOfWeek();</span>
+<span class="fc bfc" id="L249" title="All 2 branches covered.">        return slots.stream().anyMatch(slot -&gt; slot.dayOfWeek() == dayOfWeek &amp;&amp;</span>
+<span class="fc bfc" id="L250" title="All 4 branches covered.">                !time.isBefore(slot.from()) &amp;&amp; !time.isAfter(slot.until())</span>
+        );
+    }
+
+    public LngLat findServicePointLocationForDrone(String droneId) {
+<span class="fc" id="L255">        List&lt;DroneForServicePointDto&gt; mapping = ilpDataService.getDronesForServicePoints();</span>
+<span class="fc" id="L256">        List&lt;ServicePointDto&gt; servicePoints = ilpDataService.getServicePoints();</span>
+
+        // look up drone in each service points
+<span class="fc" id="L259">        Integer spId = null;</span>
+<span class="pc bpc" id="L260" title="1 of 2 branches missed.">        for (DroneForServicePointDto sp : mapping) {</span>
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">            for (DroneForServicePointDto.DroneAvailability da : sp.drones()) {</span>
+<span class="fc bfc" id="L262" title="All 2 branches covered.">                if (da.id().equals(droneId)) {</span>
+<span class="fc" id="L263">                    spId = sp.servicePointId();</span>
+<span class="fc" id="L264">                    break;</span>
+                }
+<span class="fc" id="L266">            }</span>
+<span class="pc bpc" id="L267" title="1 of 2 branches missed.">            if (spId != null) break;</span>
+<span class="nc" id="L268">        }</span>
+<span class="pc bpc" id="L269" title="1 of 2 branches missed.">        if (spId == null) return null;</span>
+
+        // return the LngLat of service point
+<span class="pc bpc" id="L272" title="1 of 2 branches missed.">        for (ServicePointDto sp : servicePoints) {</span>
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">            if (sp.id() == spId) {</span>
+<span class="fc" id="L274">                var loc = sp.location();</span>
+<span class="fc" id="L275">                return new LngLat(loc.lng(), loc.lat());</span>
+            }
+<span class="nc" id="L277">        }</span>
+<span class="nc" id="L278">        return null;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

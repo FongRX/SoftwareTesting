@@ -4,11 +4,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      run_performance:
-        description: Run the M01 performance tests
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -22,14 +17,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - group: Unit and component tests
+          - group: Unit tests
             artifact: unit-component
             tests: DistanceServiceTest,MovementServiceTest,GeometryServiceTest,RestrictedAreaTest,DroneEligibilityTest
           - group: Integration tests
             artifact: integration
             tests: IlpDataIntegrationTest,DeliveryPlanningIntegrationTest
-          - group: HTTP and controller tests
-            artifact: http-controller
+          - group: System tests
+            artifact: system-http-controller
             tests: DeliveryHttpSystemTest,AcpCw2ApplicationTests
 
     steps:
@@ -55,7 +50,6 @@ jobs:
   performance:
     name: M01 performance tests
     needs: correctness
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_performance }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 

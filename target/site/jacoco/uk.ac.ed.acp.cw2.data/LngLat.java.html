@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LngLat.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.data</a> &gt; <span class="el_source">LngLat.java</span></div><h1>LngLat.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.data;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+<span class="fc" id="L3">public record LngLat(Double  lng, Double lat) {</span>
+    /**
+     * Checks if the longitude value is within the valid range of -180° to 180°.
+     *
+     * @return true if longitude is valid, false otherwise
+     */
+    @JsonIgnore
+    public boolean isValidLng() {
+<span class="pc bpc" id="L11" title="2 of 6 branches missed.">        return lng != null &amp;&amp; lng &gt;= -180 &amp;&amp; lng &lt;= 180;</span>
+    }
+
+    /**
+     * Checks if the latitude value is within the valid range of -90° to 90°.
+     *
+     * @return true if latitude is valid, false otherwise
+     */
+    @JsonIgnore
+    public boolean isValidLat() {
+<span class="pc bpc" id="L21" title="3 of 6 branches missed.">        return lat != null &amp;&amp; lat &gt;= -90 &amp;&amp; lat &lt;= 90;</span>
+    }
+
+    /**
+     * Checks if both longitude and latitude are within valid ranges.
+     *
+     * @return true if both longitude and latitude are valid, false otherwise
+     */
+    @JsonIgnore
+    public boolean isValid() {
+<span class="pc bpc" id="L31" title="1 of 4 branches missed.">        return isValidLng() &amp;&amp; isValidLat();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

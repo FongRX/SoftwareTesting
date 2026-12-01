@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RuntimeEnvironment.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.data</a> &gt; <span class="el_source">RuntimeEnvironment.java</span></div><h1>RuntimeEnvironment.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.data;
+
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Represents configuration settings for runtime environments, which are populated using environment variables.
+ * This class includes settings related to Redis, RabbitMQ, and Kafka. It provides static constants for
+ * environment variable names and methods to retrieve and validate the required environment settings.
+ */
+@Getter
+@Setter
+<span class="nc" id="L13">public class RuntimeEnvironment {</span>
+
+    public static final String REDIS_HOST_ENV_VAR = &quot;REDIS_HOST&quot;;
+    public static final String REDIS_PORT_ENV_VAR = &quot;REDIS_PORT&quot;;
+
+    public static final String RABBITMQ_HOST_ENV_VAR = &quot;RABBITMQ_HOST&quot;;
+    public static final String RABBITMQ_PORT_ENV_VAR = &quot;RABBITMQ_PORT&quot;;
+
+    public static final String KAFKA_BOOTSTRAP_SERVERS_ENV_VAR = &quot;KAFKA_BOOTSTRAP_SERVERS&quot;;
+    public static final String KAFKA_INBOUND_TOPIC = &quot;KAFKA_INBOUND_TOPIC&quot;;
+    public static final String KAFKA_OUTBOUND_TOPIC = &quot;KAFKA_OUTBOUND_TOPIC&quot;;
+
+    public static final String KAFKA_SECURITY_PROTOCOL_ENV_VAR = &quot;KAFKA_SECURITY_PROTOCOL&quot;;
+    public static final String KAFKA_SASL_MECHANISM_ENV_VAR = &quot;KAFKA_SASL_MECHANISM&quot;;
+    public static final String KAFKA_SASL_JAAS_CONFIG_ENV_VAR = &quot;KAFKA_SASL_JAAS_CONFIG&quot;;
+
+    private String redisHost;
+    private int redisPort;
+    private String rabbitMqHost;
+    private int rabbitMqPort;
+    private String kafkaBootstrapServers;
+    private String kafkaInboundTopic;
+    private String kafkaOutboundTopic;
+    private String kafkaSecurityProtocol;
+    private String kafkaSaslMechanism;
+    private String kafkaSaslJaasConfig;
+
+    /**
+     * Configures and retrieves the runtime environment settings by reading from
+     * predefined environment variables. If specific environment variables are not
+     * set, it uses default values for the configuration. Validates necessary variables
+     * required for Kafka security setup if security is enabled.
+     *
+     * @return a configured {@code RuntimeEnvironment} object containing runtime settings
+     *         such as Kafka, Redis, and RabbitMQ configurations.
+     * @throws RuntimeException if Kafka security is enabled but the required security
+     *         configuration variables are missing.
+     */
+    public static RuntimeEnvironment getEnvironment() {
+<span class="nc" id="L52">        RuntimeEnvironment settings = new RuntimeEnvironment();</span>
+
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        settings.setKafkaBootstrapServers(System.getenv(KAFKA_BOOTSTRAP_SERVERS_ENV_VAR) == null ? &quot;localhost:9092&quot; : System.getenv(KAFKA_BOOTSTRAP_SERVERS_ENV_VAR));</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        settings.setKafkaInboundTopic(System.getenv(KAFKA_INBOUND_TOPIC) == null ? &quot;cw2-inbound&quot; : System.getenv(KAFKA_INBOUND_TOPIC));</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        settings.setKafkaOutboundTopic(System.getenv(KAFKA_OUTBOUND_TOPIC) == null ? &quot;cw2-outbound&quot; : System.getenv(KAFKA_OUTBOUND_TOPIC));</span>
+
+
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        settings.setRedisHost(System.getenv(REDIS_HOST_ENV_VAR) == null ? &quot;localhost&quot; : System.getenv(REDIS_HOST_ENV_VAR));</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        settings.setRedisPort(System.getenv(REDIS_PORT_ENV_VAR) == null ? 6379 : Integer.parseInt(System.getenv(REDIS_PORT_ENV_VAR)));</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        settings.setRabbitMqHost(System.getenv(RABBITMQ_HOST_ENV_VAR) == null ? &quot;localhost&quot; : System.getenv(RABBITMQ_HOST_ENV_VAR));</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        settings.setRabbitMqPort(System.getenv(RABBITMQ_PORT_ENV_VAR) == null ? 5672 : Integer.parseInt(System.getenv(RABBITMQ_PORT_ENV_VAR)));</span>
+
+        // if the security is enabled then all must be set - otherwise no security is happening
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (System.getenv(KAFKA_SECURITY_PROTOCOL_ENV_VAR) != null) {</span>
+<span class="nc bnc" id="L66" title="All 6 branches missed.">            if (System.getenv(KAFKA_SASL_MECHANISM_ENV_VAR) == null || System.getenv(KAFKA_SASL_JAAS_CONFIG_ENV_VAR) == null || System.getenv(KAFKA_SECURITY_PROTOCOL_ENV_VAR) == null) {</span>
+<span class="nc" id="L67">                throw new RuntimeException(&quot;if security is set up all 3 security attributes must be specified&quot;);</span>
+            }
+
+<span class="nc" id="L70">            settings.setKafkaSecurityProtocol(System.getenv(KAFKA_SECURITY_PROTOCOL_ENV_VAR));</span>
+<span class="nc" id="L71">            settings.setKafkaSaslMechanism(System.getenv(KAFKA_SASL_MECHANISM_ENV_VAR));</span>
+<span class="nc" id="L72">            settings.setKafkaSaslJaasConfig(System.getenv(KAFKA_SASL_JAAS_CONFIG_ENV_VAR));</span>
+        }
+
+<span class="nc" id="L75">        return settings;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

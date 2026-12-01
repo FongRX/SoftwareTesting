@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GeometryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.service</a> &gt; <span class="el_source">GeometryService.java</span></div><h1>GeometryService.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.service;
+
+import org.springframework.stereotype.Service;
+import uk.ac.ed.acp.cw2.data.LngLat;
+
+import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+
+@Service
+<span class="fc" id="L17">public class GeometryService {</span>
+    private static final double EPSILON = 1e-12;
+    public static final double MOVE_LENGTH = 0.00015;
+    private static final int HEADING_COUNT = 16;
+    private static final double HEADING_INCREMENT = 360.0 / HEADING_COUNT;
+    // Coalesce nearby search states to limit memory. Check each candidate at its actual coordinates.
+    private static final double SEARCH_CELL_SIZE = MOVE_LENGTH / 16;
+    // Prioritize progress around obstructions while using the unweighted bound for the move budget.
+    private static final double DETOUR_DISTANCE_WEIGHT = 1.5;
+    private static final int MAX_SEARCH_EXPANSIONS = 40_000;
+    /**
+     * Calculates the Euclidean distance between two {@link LngLat} instances.     *
+     *
+     * @param p1 the first position
+     * @param p2 the second position
+     * @return the Euclidean distance between {@code p1} and {@code p2}
+     */
+    public double euclidean(LngLat p1, LngLat p2) {
+<span class="fc" id="L35">        double dLat = p2.lat() - p1.lat();</span>
+<span class="fc" id="L36">        double dLng = p2.lng() - p1.lng();</span>
+<span class="fc" id="L37">        return Math.sqrt(dLat * dLat + dLng * dLng);</span>
+    }
+
+    /**
+     * Determines whether two {@link LngLat} objects are &quot;close&quot; to each other,
+     *
+     * @param p1 the first position
+     * @param p2 the second position
+     * @return {@code true} if the distance between the positions is less than
+     *
+     */
+    public boolean isClose(LngLat p1, LngLat p2) {
+<span class="fc" id="L49">        double distance = euclidean(p1, p2);</span>
+
+        // Add a small epsilon to account for double precision rounding near 0.00015
+        // Ensures borderline equal distances (≈ 0.00015) are treated as not close
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        return distance + EPSILON &lt; MOVE_LENGTH;</span>
+    }
+
+    /**
+     * Computes the next position moving from a given starting position and angle direction.
+     *
+     * @param start starting LngLat {@link LngLat}
+     * @param angle movement direction in degrees (0° = east, 90° = north, etc.)
+     * @return a new {@link LngLat} representing the resulting coordinates
+     *
+     * &lt;p&gt;&lt;b&gt;Assumptions:&lt;/b&gt; The angle and position has been validated.&lt;/p&gt;
+     */
+    public LngLat nextPosition(LngLat start, double angle) {
+<span class="fc" id="L66">        double theta = Math.toRadians(angle);</span>
+<span class="fc bfc" id="L67" title="All 4 branches covered.">        double newLng = angle == 90 || angle == 270 ? start.lng() : start.lng() + MOVE_LENGTH * Math.cos(theta);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        double newLat = angle == 180 ? start.lat() : start.lat() + MOVE_LENGTH * Math.sin(theta);</span>
+<span class="fc" id="L69">        return new LngLat(newLng, newLat);</span>
+    }
+
+
+    /**
+     * Validates whether the provided angle is within the allowed range.
+     *
+     * @param angle the angle in degrees
+     * @return {@code true} if the angle is valid (0 ≤ angle &lt; 360 and a multiple of 22.5°),
+     *         {@code false} otherwise
+     *
+     */
+    public boolean isValidAngle(double angle) {
+<span class="fc bfc" id="L82" title="All 4 branches covered.">        if ((angle &lt; 0) || (angle &gt;= 360)){</span>
+<span class="fc" id="L83">            return false;</span>
+        }
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        return angle % HEADING_INCREMENT == 0;</span>
+    }
+    /**
+     * Returns {@code true} if the polygon has at least three vertices (assume first = last).
+     * &lt;p&gt;
+     * If your polygons are provided in &lt;i&gt;closed&lt;/i&gt; form (first vertex repeated as the last),
+     * this method still accepts them because 4 points (with closure) imply 3 distinct vertices.
+     *
+     * @param vertices vertex list (closed or open). Must not be {@code null}.
+     * @return {@code true} if there are at least three vertices; {@code false} otherwise
+     */
+    public boolean hasAtLeastThreeVertices(List&lt;LngLat&gt; vertices) {
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        if (vertices == null) return false;</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        return vertices.size() &gt; 3;</span>
+    }
+
+    /**
+     * Returns {@code true} if the polygon is closed (the first and last vertices are the same)
+     *
+     * @param vertices vertex list. Must contain at least two points to be &quot;closed&quot;.
+     * @return {@code true} if first and last vertex are the same point; else {@code false}
+     */
+    public boolean isClosed(List&lt;LngLat&gt; vertices) {
+<span class="fc" id="L108">        LngLat first = vertices.getFirst();</span>
+<span class="fc" id="L109">        LngLat last = vertices.getLast();</span>
+<span class="fc bfc" id="L110" title="All 4 branches covered.">        return first.lng().equals(last.lng()) &amp;&amp; first.lat().equals(last.lat());</span>
+    }
+
+    /**
+     * Returns {@code true} if the line segments {@code (a,b)} and {@code (c,d)} intersect.
+     * If ab or cd are same position, that represents a point
+     *
+     * @param a first endpoint of line AB
+     * @param b second endpoint of line AB
+     * @param c first endpoint of line CD
+     * @param d second endpoint of line CD
+     *
+     * @return {@code true} if lines ab and cd intersect; {@code false} otherwise
+     */
+    public boolean isIntersects(LngLat a, LngLat b, LngLat c, LngLat d) {
+<span class="fc" id="L125">        return Line2D.linesIntersect(a.lng(), a.lat(), b.lng(), b.lat(),</span>
+<span class="fc" id="L126">                c.lng(), c.lat(), d.lng(), d.lat());</span>
+    }
+
+    /**
+     * Returns {@code true} if {@code testPoint} lies on any border edge of {@code polygon}.
+     *
+     * @param polygon vertices
+     * @return {@code true} if {@code testPoint} lies on an edge; else {@code false}
+     */
+    public boolean isOnBorder(LngLat testPoint, List&lt;LngLat&gt; polygon) {
+        // iterate through all edges, verify if the point is on any edge
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        for (int i = 0; i &lt; polygon.size()-1; i++) {</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">            if (isIntersects(testPoint, testPoint, polygon.get(i), polygon.get(i+1))) {</span>
+<span class="fc" id="L139">                return true;</span>
+            }
+        }
+<span class="fc" id="L142">        return false;</span>
+    }
+
+    /**
+     * Even/odd ray-casting, determine point in or on-edge-of polygon
+     * &lt;p&gt;
+     * Algorithm:
+     * &lt;ol&gt;
+     *   &lt;li&gt;If {@code testPoint} lies on the border, return {@code true}.&lt;/li&gt;
+     *   &lt;li&gt;Cast a ray from {@code castPoint} to {@code testPoint} and count intersections
+     *       with polygon edges, correcting for vertex hits to avoid double counting.&lt;/li&gt;
+     *   &lt;li&gt;Odd number of intersections ⇒ inside; even ⇒ outside.&lt;/li&gt;
+     * &lt;/ol&gt;
+     *
+     * @param castPoint arbitrary point used as the ray origin (should not be colinear with many edges)
+     * @param testPoint the point to classify
+     * @param polygon   polygon vertices (closed or open). Must have at least 3 vertices.
+     * @return {@code true} if inside or on border; {@code false} otherwise
+     */
+    public boolean isInRegion(LngLat castPoint, LngLat testPoint, List&lt;LngLat&gt; polygon) {
+        // Border check first (fast exit)
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (isOnBorder(testPoint, polygon)) {</span>
+<span class="fc" id="L164">            return true;</span>
+        }
+
+<span class="fc" id="L167">        int intersections = 0;</span>
+<span class="fc" id="L168">        int vertexHits = 0;</span>
+
+        // iterate through all edges
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        for (int i = 0; i &lt; polygon.size()-1; i++) {</span>
+<span class="fc" id="L172">            LngLat vertex1 = polygon.get(i);</span>
+<span class="fc" id="L173">            LngLat vertex2 = polygon.get(i + 1);</span>
+
+<span class="fc" id="L175">            boolean hitVertex1 = isIntersects(castPoint, testPoint, vertex1, vertex1);</span>
+<span class="fc" id="L176">            boolean hitVertex2 = isIntersects(castPoint, testPoint, vertex2, vertex2);</span>
+
+<span class="fc bfc" id="L178" title="All 4 branches covered.">            if (hitVertex1 &amp;&amp; hitVertex2) {         // ray cast overlaps edge</span>
+<span class="fc" id="L179">                vertexHits += 2 ;</span>
+
+<span class="fc bfc" id="L181" title="All 2 branches covered.">            } else if (isIntersects(castPoint, testPoint, vertex1, vertex2)) {</span>
+
+                // intersection is exactly at a vertex
+                // count as vertexHits to avoid double intersection count
+<span class="fc bfc" id="L185" title="All 4 branches covered.">                if (hitVertex1 || hitVertex2) {</span>
+<span class="fc" id="L186">                    vertexHits += 1;</span>
+                } else {
+<span class="fc" id="L188">                    intersections += 1;</span>
+                }
+            }
+
+        }
+<span class="fc" id="L193">        intersections += vertexHits / 2 ;   // two vertex hits -&gt; one edge crossing</span>
+
+        // odd-&gt;inside, even-&gt;outside
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        return intersections % 2 != 0;</span>
+    }
+
+    /**
+     * Plans a flight using fixed-length moves and returns an empty list if no safe route is found.
+     * A successful path includes the starting position and repeats the arrival position for the hover.
+     * The move budget counts movement steps.
+     */
+    public List&lt;LngLat&gt; computePath(LngLat start, LngLat end, List&lt;ArrayList&lt;LngLat&gt;&gt; restrictedRegions,
+                                    double maxMoves) {
+<span class="pc bpc" id="L206" title="4 of 8 branches missed.">        if (start == null || end == null || !start.isValid() || !end.isValid()</span>
+<span class="pc bpc" id="L207" title="2 of 4 branches missed.">                || !Double.isFinite(maxMoves) || maxMoves &lt; 0) {</span>
+<span class="nc" id="L208">            return List.of();</span>
+        }
+<span class="fc" id="L210">        int moveLimit = (int) maxMoves;</span>
+<span class="fc bfc" id="L211" title="All 2 branches covered.">        if (remainingMoves(start, end) &gt; moveLimit) {</span>
+<span class="fc" id="L212">            return List.of();</span>
+        }
+
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">        List&lt;RestrictedPolygon&gt; obstacles = restrictedRegions == null ? List.of()</span>
+<span class="fc" id="L216">                : restrictedRegions.stream().map(RestrictedPolygon::new).toList();</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">        if (!isMovementClear(start, start, obstacles)) {</span>
+<span class="fc" id="L218">            return List.of();</span>
+        }
+
+        // Keep the direct route when each step is safe. Search from the start if a detour is needed.
+<span class="fc" id="L222">        List&lt;LngLat&gt; path = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L223">        path.add(start);</span>
+<span class="fc" id="L224">        LngLat current = start;</span>
+<span class="fc bfc" id="L225" title="All 4 branches covered.">        for (int moves = 0; moves &lt; moveLimit &amp;&amp; !isClose(current, end); moves++) {</span>
+<span class="fc" id="L226">            LngLat next = nextPosition(current, movingDirection(current, end));</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">            if (!isMovementClear(current, next, obstacles)) {</span>
+<span class="fc" id="L228">                return searchRoute(start, end, obstacles, moveLimit);</span>
+            }
+<span class="fc" id="L230">            path.add(next);</span>
+<span class="fc" id="L231">            current = next;</span>
+        }
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (!isClose(current, end)) {</span>
+<span class="fc" id="L234">            return searchRoute(start, end, obstacles, moveLimit);</span>
+        }
+<span class="fc" id="L236">        path.add(current);</span>
+<span class="fc" id="L237">        return path;</span>
+    }
+
+    private List&lt;LngLat&gt; searchRoute(LngLat start, LngLat end, List&lt;RestrictedPolygon&gt; obstacles, int moveLimit) {
+<span class="fc" id="L241">        PriorityQueue&lt;RouteNode&gt; frontier = new PriorityQueue&lt;&gt;(Comparator.comparingDouble(RouteNode::score)</span>
+<span class="fc" id="L242">                .thenComparingDouble(RouteNode::remainingMoves));</span>
+<span class="fc" id="L243">        Map&lt;RouteCell, Integer&gt; bestMoves = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L244">        frontier.add(new RouteNode(start, null, 0, remainingMoves(start, end)));</span>
+<span class="fc" id="L245">        bestMoves.put(RouteCell.at(start), 0);</span>
+
+<span class="fc" id="L247">        int expanded = 0;</span>
+<span class="pc bpc" id="L248" title="1 of 4 branches missed.">        while (!frontier.isEmpty() &amp;&amp; expanded &lt; MAX_SEARCH_EXPANSIONS) {</span>
+<span class="fc" id="L249">            RouteNode current = frontier.remove();</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">            if (current.moves() != bestMoves.get(RouteCell.at(current.position()))) {</span>
+<span class="fc" id="L251">                continue;</span>
+            }
+<span class="fc bfc" id="L253" title="All 2 branches covered.">            if (current.moves() == moveLimit) {</span>
+<span class="fc" id="L254">                continue;</span>
+            }
+<span class="fc" id="L256">            expanded++;</span>
+<span class="fc" id="L257">            int nextMoves = current.moves() + 1;</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">            for (int heading = 0; heading &lt; HEADING_COUNT; heading++) {</span>
+<span class="fc" id="L259">                LngLat next = nextPosition(current.position(), heading * HEADING_INCREMENT);</span>
+<span class="fc" id="L260">                double remaining = remainingMoves(next, end);</span>
+<span class="fc bfc" id="L261" title="All 2 branches covered.">                if (nextMoves + remaining &gt; moveLimit) {</span>
+<span class="fc" id="L262">                    continue;</span>
+                }
+<span class="fc" id="L264">                boolean arrived = isClose(next, end);</span>
+<span class="fc" id="L265">                RouteCell cell = RouteCell.at(next);</span>
+<span class="pc bpc" id="L266" title="1 of 4 branches missed.">                if (!arrived &amp;&amp; (nextMoves == moveLimit</span>
+<span class="fc bfc" id="L267" title="All 2 branches covered.">                        || nextMoves &gt;= bestMoves.getOrDefault(cell, Integer.MAX_VALUE))) {</span>
+<span class="fc" id="L268">                    continue;</span>
+                }
+<span class="fc bfc" id="L270" title="All 2 branches covered.">                if (!isMovementClear(current.position(), next, obstacles)) {</span>
+<span class="fc" id="L271">                    continue;</span>
+                }
+<span class="fc" id="L273">                RouteNode candidate = new RouteNode(next, current, nextMoves, remaining);</span>
+<span class="fc bfc" id="L274" title="All 2 branches covered.">                if (arrived) {</span>
+<span class="fc" id="L275">                    return buildPath(candidate);</span>
+                }
+<span class="fc" id="L277">                bestMoves.put(cell, nextMoves);</span>
+<span class="fc" id="L278">                frontier.add(candidate);</span>
+            }
+<span class="fc" id="L280">        }</span>
+<span class="fc" id="L281">        return List.of();</span>
+    }
+
+    private double remainingMoves(LngLat position, LngLat end) {
+        // Straight-line lower bound accounting for the permitted stopping distance.
+<span class="fc" id="L286">        return Math.max(0, (euclidean(position, end) - EPSILON) / MOVE_LENGTH - 1);</span>
+    }
+
+    private List&lt;LngLat&gt; buildPath(RouteNode arrival) {
+<span class="fc" id="L290">        List&lt;LngLat&gt; path = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L291" title="All 2 branches covered.">        for (RouteNode node = arrival; node != null; node = node.previous()) {</span>
+<span class="fc" id="L292">            path.add(node.position());</span>
+        }
+<span class="fc" id="L294">        Collections.reverse(path);</span>
+<span class="fc" id="L295">        path.add(arrival.position());</span>
+<span class="fc" id="L296">        return path;</span>
+    }
+
+    private boolean isMovementClear(LngLat from, LngLat to, List&lt;RestrictedPolygon&gt; obstacles) {
+<span class="pc bpc" id="L300" title="1 of 4 branches missed.">        return to.isValid() &amp;&amp; obstacles.stream().noneMatch(obstacle -&gt; obstacle.blocks(from, to));</span>
+    }
+
+<span class="fc" id="L303">    private record RouteNode(LngLat position, RouteNode previous, int moves, double remainingMoves) {</span>
+        double score() {
+<span class="fc" id="L305">            return moves + DETOUR_DISTANCE_WEIGHT * remainingMoves;</span>
+        }
+    }
+
+<span class="fc" id="L309">    private record RouteCell(long lng, long lat) {</span>
+        static RouteCell at(LngLat position) {
+<span class="fc" id="L311">            return new RouteCell(Math.round(position.lng() / SEARCH_CELL_SIZE),</span>
+<span class="fc" id="L312">                    Math.round(position.lat() / SEARCH_CELL_SIZE));</span>
+        }
+    }
+
+    final class RestrictedPolygon {
+        private final List&lt;LngLat&gt; vertices;
+        private final Path2D.Double interior;
+        private final double minLng;
+        private final double maxLng;
+        private final double minLat;
+        private final double maxLat;
+
+<span class="fc" id="L324">        RestrictedPolygon(List&lt;LngLat&gt; vertices) {</span>
+<span class="fc" id="L325">            this.vertices = List.copyOf(vertices);</span>
+<span class="fc" id="L326">            interior = new Path2D.Double(Path2D.WIND_EVEN_ODD);</span>
+<span class="fc" id="L327">            LngLat first = this.vertices.getFirst();</span>
+<span class="fc" id="L328">            interior.moveTo(first.lng(), first.lat());</span>
+<span class="fc bfc" id="L329" title="All 2 branches covered.">            for (int i = 1; i &lt; this.vertices.size(); i++) {</span>
+<span class="fc" id="L330">                LngLat vertex = this.vertices.get(i);</span>
+<span class="fc" id="L331">                interior.lineTo(vertex.lng(), vertex.lat());</span>
+            }
+<span class="fc" id="L333">            interior.closePath();</span>
+            // Read extrema from the vertices so min + width rounding cannot shrink the bounds.
+<span class="fc" id="L335">            minLng = this.vertices.stream().mapToDouble(LngLat::lng).min().orElseThrow();</span>
+<span class="fc" id="L336">            maxLng = this.vertices.stream().mapToDouble(LngLat::lng).max().orElseThrow();</span>
+<span class="fc" id="L337">            minLat = this.vertices.stream().mapToDouble(LngLat::lat).min().orElseThrow();</span>
+<span class="fc" id="L338">            maxLat = this.vertices.stream().mapToDouble(LngLat::lat).max().orElseThrow();</span>
+<span class="fc" id="L339">        }</span>
+
+        boolean blocks(LngLat from, LngLat to) {
+            // Strict comparisons keep segments that just touch the bounding box.
+<span class="fc bfc" id="L343" title="All 2 branches covered.">            if (Math.max(from.lng(), to.lng()) &lt; minLng</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">                    || Math.min(from.lng(), to.lng()) &gt; maxLng</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">                    || Math.max(from.lat(), to.lat()) &lt; minLat</span>
+<span class="fc bfc" id="L346" title="All 2 branches covered.">                    || Math.min(from.lat(), to.lat()) &gt; maxLat) {</span>
+<span class="fc" id="L347">                return false;</span>
+            }
+<span class="fc bfc" id="L349" title="All 4 branches covered.">            if (interior.contains(from.lng(), from.lat()) || interior.contains(to.lng(), to.lat())) {</span>
+<span class="fc" id="L350">                return true;</span>
+            }
+
+<span class="fc" id="L353">            LngLat edgeStart = vertices.getLast();</span>
+<span class="fc bfc" id="L354" title="All 2 branches covered.">            for (LngLat edgeEnd : vertices) {</span>
+<span class="fc bfc" id="L355" title="All 2 branches covered.">                if (edgeStart.lng().doubleValue() == edgeEnd.lng()</span>
+<span class="fc bfc" id="L356" title="All 2 branches covered.">                        &amp;&amp; edgeStart.lat().doubleValue() == edgeEnd.lat()) {</span>
+<span class="fc" id="L357">                    continue;</span>
+                }
+<span class="fc bfc" id="L359" title="All 2 branches covered.">                if (isIntersects(from, to, edgeStart, edgeEnd)) {</span>
+<span class="fc" id="L360">                    return true;</span>
+                }
+<span class="fc" id="L362">                edgeStart = edgeEnd;</span>
+<span class="fc" id="L363">            }</span>
+<span class="fc" id="L364">            return false;</span>
+        }
+    }
+
+    // find the closest valid moving angle based on two given lnglat
+    public double movingDirection(LngLat from, LngLat to) {
+        // Calculate the angle using atan2 (-180 to 180)
+<span class="fc" id="L371">        double angleRadians = Math.atan2(to.lat() - from.lat(), to.lng() - from.lng());</span>
+<span class="fc" id="L372">        double angleDegrees = Math.toDegrees(angleRadians);</span>
+
+        // Normalize to 0-360 range
+<span class="fc bfc" id="L375" title="All 2 branches covered.">        if (angleDegrees &lt; 0) {</span>
+<span class="fc" id="L376">            angleDegrees += 360;</span>
+        }
+
+<span class="fc" id="L379">        double validAngle = Math.round(angleDegrees / HEADING_INCREMENT) * HEADING_INCREMENT;</span>
+        // Potential edge case
+<span class="fc bfc" id="L381" title="All 2 branches covered.">        if (validAngle == 360) {</span>
+<span class="fc" id="L382">            validAngle = 0;</span>
+        }
+<span class="fc" id="L384">        return validAngle;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DroneDto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.dto</a> &gt; <span class="el_source">DroneDto.java</span></div><h1>DroneDto.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+/**
+ * Represents a single drone as provided by the ILP REST service.
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+<span class="fc" id="L10">public record DroneDto(</span>
+        @JsonProperty(&quot;name&quot;)
+        String name,
+        @JsonProperty(&quot;id&quot;)
+        String id,
+        @JsonProperty(&quot;capability&quot;)
+        Capability capability
+) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+<span class="fc" id="L19">    public record Capability(</span>
+            @JsonProperty(&quot;cooling&quot;) boolean cooling,
+            @JsonProperty(&quot;heating&quot;) boolean heating,
+            @JsonProperty(&quot;capacity&quot;) double capacity,
+            @JsonProperty(&quot;maxMoves&quot;) int maxMoves,
+            @JsonProperty(&quot;costPerMove&quot;) double costPerMove,
+            @JsonProperty(&quot;costInitial&quot;) double costInitial,
+            @JsonProperty(&quot;costFinal&quot;) double costFinal
+    ) {}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

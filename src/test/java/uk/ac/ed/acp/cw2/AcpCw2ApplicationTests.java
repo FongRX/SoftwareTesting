@@ -220,7 +220,7 @@ class AcpCw2ApplicationTests {
     @DisplayName("POST /api/v1/nextPosition -> Bad request, invalid angle")
     void nextPosition_invalidAngle() throws Exception {
         String bad = """
-      {"position":{"lng":55.95,"lat":-3.19},"angle": 360.0}
+      {"start":{"lng":-3.19,"lat":55.95},"angle": 360.0}
     """;
         mvc.perform(post("/api/v1/nextPosition")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -228,16 +228,25 @@ class AcpCw2ApplicationTests {
                 .andExpect(status().isBadRequest());
     }
     @Test
-    @DisplayName("POST /api/v1/nextPosition -> Bad request, missing parameters")
-    void nextPosition_missingParameters() throws Exception {
+    @DisplayName("POST /api/v1/nextPosition -> Bad request, missing angle")
+    void nextPosition_missingAngle() throws Exception {
         String bad = """
-      {"position":{"lng":55.95,"lat":-3.19}}
+      {"start":{"lng":-3.19,"lat":55.95}}
     """;
         mvc.perform(post("/api/v1/nextPosition")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bad))
                 .andExpect(status().isBadRequest());
     }
+    @Test
+    @DisplayName("POST /api/v1/nextPosition -> Bad request, missing start")
+    void nextPosition_missingStart() throws Exception {
+        mvc.perform(post("/api/v1/nextPosition")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"angle\":90.0}"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     @DisplayName("POST /api/v1/isInRegion -> OK, inside return true")
     void isInRegion_returnsTrueInside() throws Exception {
@@ -342,7 +351,7 @@ class AcpCw2ApplicationTests {
              {"lng":0.0,"lat":0.0},
              {"lng":2.0,"lat":0.0},
              {"lng":2.0,"lat":2.0},
-             {"lng":1.0,"lat":2.0},
+             {"lng":1.0,"lat":2.0}
            ]}}
         """;
 
@@ -357,10 +366,11 @@ class AcpCw2ApplicationTests {
         String json = """
           {"position":{"lng":3.0,"lat":2.0},
            "region":{
-           "name": "not closed polygon",
+           "name": "too few vertices",
            "vertices": [
              {"lng":0.0,"lat":0.0},
              {"lng":2.0,"lat":0.0},
+             {"lng":0.0,"lat":0.0}
            ]}}
         """;
 

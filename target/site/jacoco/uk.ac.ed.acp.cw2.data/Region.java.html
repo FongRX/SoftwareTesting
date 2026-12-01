@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Region.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.data</a> &gt; <span class="el_source">Region.java</span></div><h1>Region.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.data;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import uk.ac.ed.acp.cw2.service.GeometryService;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * Represents a rectangular region defined by a name and a list of vertices.
+ * &lt;p&gt;
+ * Each region is represented as a polygon through an ordered list of {@link LngLat}
+ * objects that define its boundary coordinates.
+ * &lt;/p&gt;
+ *
+ * @param name the name of the region (e.g., &quot;Lothian&quot;)
+ * @param vertices   a list of {@link LngLat} objects defining the polygon vertices
+ */
+<span class="fc" id="L20">public record Region(String name, List&lt;LngLat&gt; vertices) {</span>
+
+    /**
+     * Computes a point that lies outside the polygonal region. (needed for ray casting)
+     * &lt;p&gt;
+     * The method finds the minimum longitude and latitude values among all vertices
+     * and then subtracts 1 from each to generate a point
+     * &lt;/p&gt;
+     *
+     * @return a {@link LngLat} located outside the region
+     */
+    @JsonIgnore
+    public LngLat getOutsidePoint(){
+<span class="fc" id="L33">        return new LngLat(minLng() - 1, minLat() - 1);</span>
+    }
+    @JsonIgnore
+    public Region expand() {
+<span class="nc" id="L37">        double offset = -0.00015;</span>
+
+        // Work on a simple open polygon (remove closing vertex if any)
+<span class="nc" id="L40">        List&lt;LngLat&gt; rectangle = new ArrayList&lt;&gt;(vertices);</span>
+<span class="nc" id="L41">        rectangle.remove(rectangle.size() - 1);</span>
+
+<span class="nc" id="L43">        int n = rectangle.size();</span>
+<span class="nc" id="L44">        List&lt;LngLat&gt; expanded = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        for (int i = 0; i &lt; n; i++) {</span>
+<span class="nc" id="L47">            LngLat prev = rectangle.get((i - 1 + n) % n);</span>
+<span class="nc" id="L48">            LngLat curr = rectangle.get(i);</span>
+<span class="nc" id="L49">            LngLat next = rectangle.get((i + 1) % n);</span>
+
+            // Edge vectors
+<span class="nc" id="L52">            double v1x = curr.lng() - prev.lng();</span>
+<span class="nc" id="L53">            double v1y = curr.lat() - prev.lat();</span>
+<span class="nc" id="L54">            double v2x = next.lng() - curr.lng();</span>
+<span class="nc" id="L55">            double v2y = next.lat() - curr.lat();</span>
+
+            // Normalize edges
+<span class="nc" id="L58">            double len1 = Math.sqrt(v1x * v1x + v1y * v1y);</span>
+<span class="nc" id="L59">            double len2 = Math.sqrt(v2x * v2x + v2y * v2y);</span>
+<span class="nc" id="L60">            v1x /= len1; v1y /= len1;</span>
+<span class="nc" id="L61">            v2x /= len2; v2y /= len2;</span>
+
+            // Outward normal of each edge (rotate left: (x,y)-&gt;(-y,x))
+<span class="nc" id="L64">            double n1x = -v1y;</span>
+<span class="nc" id="L65">            double n1y =  v1x;</span>
+<span class="nc" id="L66">            double n2x = -v2y;</span>
+<span class="nc" id="L67">            double n2y =  v2x;</span>
+
+            // Average the normals to get the corner bisector
+<span class="nc" id="L70">            double nx = n1x + n2x;</span>
+<span class="nc" id="L71">            double ny = n1y + n2y;</span>
+
+            // Normalize
+<span class="nc" id="L74">            double lenN = Math.sqrt(nx * nx + ny * ny);</span>
+<span class="nc" id="L75">            nx /= lenN;</span>
+<span class="nc" id="L76">            ny /= lenN;</span>
+
+            // Apply the fixed outward offset
+<span class="nc" id="L79">            double newLng = curr.lng() + nx * offset;</span>
+<span class="nc" id="L80">            double newLat = curr.lat() + ny * offset;</span>
+
+<span class="nc" id="L82">            expanded.add(new LngLat(newLng, newLat));</span>
+        }
+
+<span class="nc" id="L85">        expanded.add(expanded.get(0));</span>
+<span class="nc" id="L86">        return new Region(name + &quot;_expanded&quot;, expanded);</span>
+    }
+
+<span class="fc" id="L89">    private double minLng(){return vertices.stream().mapToDouble(LngLat::lng).min().orElseThrow();}</span>
+<span class="nc" id="L90">    private double maxLng(){return vertices.stream().mapToDouble(LngLat::lng).max().orElseThrow();}</span>
+<span class="fc" id="L91">    private double minLat(){return vertices.stream().mapToDouble(LngLat::lat).min().orElseThrow();}</span>
+<span class="nc" id="L92">    private double maxLat(){return vertices.stream().mapToDouble(LngLat::lat).max().orElseThrow();}</span>
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

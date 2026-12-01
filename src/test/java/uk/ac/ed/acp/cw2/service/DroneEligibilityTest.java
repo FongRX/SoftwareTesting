@@ -66,6 +66,24 @@ class DroneEligibilityTest {
                 5.0, false, false, null, 0, 0));
     }
 
+    @Test
+    void missingDateSkipsTimeWindow() {
+        oneCoolingDrone();
+        var afterClosing = LocalTime.of(18, 0);
+
+        assertEligibility(false, dispatch(7, MONDAY, afterClosing, 1.0, true, false, null, 0, 0));
+        assertEligibility(true, dispatch(7, null, afterClosing, 1.0, true, false, null, 0, 0));
+    }
+
+    @Test
+    void missingTimeSkipsWeekdayCheck() {
+        oneCoolingDrone();
+        var tuesday = MONDAY.plusDays(1);
+
+        assertEligibility(false, dispatch(7, tuesday, NOON, 1.0, true, false, null, 0, 0));
+        assertEligibility(true, dispatch(7, tuesday, null, 1.0, true, false, null, 0, 0));
+    }
+
     @ParameterizedTest(name = "temperature={0}, capacity={1}, availability={2} => {3}")
     @CsvSource({
             "true, true, true, true", "true, true, false, false",

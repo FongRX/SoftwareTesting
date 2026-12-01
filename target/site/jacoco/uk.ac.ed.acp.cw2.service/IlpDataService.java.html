@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IlpDataService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.service</a> &gt; <span class="el_source">IlpDataService.java</span></div><h1>IlpDataService.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.service;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import uk.ac.ed.acp.cw2.dto.DroneDto;
+import uk.ac.ed.acp.cw2.dto.DroneForServicePointDto;
+import uk.ac.ed.acp.cw2.dto.RestrictedAreaDto;
+import uk.ac.ed.acp.cw2.dto.ServicePointDto;
+
+import java.util.Arrays;
+import java.util.List;
+
+@Service
+public class IlpDataService {
+
+    private final RestTemplate restTemplate;
+    private final String ilpEndpoint;
+
+    public IlpDataService(RestTemplate restTemplate,
+<span class="fc" id="L21">                          @Qualifier(&quot;ilpEndpoint&quot;) String ilpEndpoint) {</span>
+<span class="fc" id="L22">        this.restTemplate = restTemplate;</span>
+<span class="fc" id="L23">        this.ilpEndpoint = ilpEndpoint;</span>
+<span class="fc" id="L24">    }</span>
+
+    public List&lt;DroneDto&gt; getDrones() {
+<span class="fc" id="L27">        String url = ilpEndpoint + &quot;drones.json&quot;;</span>
+        try {
+<span class="fc" id="L29">            DroneDto[] drones = restTemplate.getForObject(url, DroneDto[].class);</span>
+<span class="fc" id="L30">            return Arrays.asList(drones);</span>
+<span class="fc" id="L31">        } catch (Exception e) {</span>
+<span class="fc" id="L32">            return List.of();</span>
+        }
+    }
+
+    public List&lt;DroneForServicePointDto&gt; getDronesForServicePoints() {
+<span class="fc" id="L37">        String url = ilpEndpoint + &quot;drones-for-service-points.json&quot;;</span>
+        try {
+<span class="fc" id="L39">            DroneForServicePointDto[] dronesForServicePoints =</span>
+<span class="fc" id="L40">                    restTemplate.getForObject(url, DroneForServicePointDto[].class);</span>
+<span class="fc" id="L41">            return List.of(dronesForServicePoints);</span>
+<span class="fc" id="L42">        } catch (Exception e) {</span>
+<span class="fc" id="L43">            return List.of();</span>
+        }
+    }
+    public List&lt;ServicePointDto&gt; getServicePoints() {
+        try {
+<span class="fc" id="L48">            String url = ilpEndpoint + &quot;service-points.json&quot;;</span>
+<span class="fc" id="L49">            ServicePointDto[] servicePoints =</span>
+<span class="fc" id="L50">                    restTemplate.getForObject(url, ServicePointDto[].class);</span>
+<span class="fc" id="L51">            return List.of(servicePoints);</span>
+<span class="nc" id="L52">        } catch (Exception e) {</span>
+<span class="nc" id="L53">            return List.of();</span>
+        }
+    }
+    public List&lt;RestrictedAreaDto&gt; getRestrictedAreas() {
+        try {
+<span class="fc" id="L58">            String url = ilpEndpoint + &quot;restricted-areas.json&quot;;</span>
+<span class="fc" id="L59">            RestrictedAreaDto[] restrictedAreas =</span>
+<span class="fc" id="L60">                    restTemplate.getForObject(url, RestrictedAreaDto[].class);</span>
+<span class="fc" id="L61">            return List.of(restrictedAreas);</span>
+<span class="fc" id="L62">        } catch (Exception e) {</span>
+<span class="fc" id="L63">            return List.of();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

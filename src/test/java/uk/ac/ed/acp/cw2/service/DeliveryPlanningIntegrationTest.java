@@ -1,5 +1,6 @@
 package uk.ac.ed.acp.cw2.service;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -21,7 +22,8 @@ import static uk.ac.ed.acp.cw2.testing.RouteChecks.rectangle;
 
 class DeliveryPlanningIntegrationTest {
     @Test
-    void eligibleDroneDeliversAndReturnsWithExpectedCost() throws IOException {
+    @DisplayName("Row 4 - Feasible plan (no budget cap)")
+    void row4FeasiblePlan() throws IOException {
         var data = ReferenceFixtures.mockData();
         var dispatches = ReferenceFixtures.singleDelivery();
         var result = planner(data).calcDeliveryPath(dispatches);
@@ -29,7 +31,30 @@ class DeliveryPlanningIntegrationTest {
     }
 
     @Test
-    void completePlanAvoidsAnObstacleBetweenAdjacentWaypoints() throws IOException {
+    @DisplayName("Row 3 - Budget unsatisfied (maxCost = 0)")
+    void row3BudgetUnsatisfied() throws IOException {
+        var service = planner(ReferenceFixtures.mockData());
+        var dispatches = ReferenceFixtures.singleDelivery();
+        var original = dispatches.getFirst();
+        var uncappedPlan = service.calcDeliveryPath(dispatches);
+        assertSingleFixturePlan(uncappedPlan, ReferenceFixtures.regions(), original);
+        assertTrue(uncappedPlan.totalCost() > 0.0);
+
+        var requirements = original.requirements();
+        var zeroBudget = new MedDispatchRec(original.id(), original.date(), original.time(),
+                new MedDispatchRec.Requirements(requirements.capacity(), requirements.cooling(),
+                        requirements.heating(), 0.0),
+                original.delivery());
+
+        var plan = service.calcDeliveryPath(List.of(zeroBudget));
+        assertTrue(plan.dronePaths().isEmpty(), "zero budget should produce no plan");
+        assertEquals(0, plan.totalMoves());
+        assertEquals(0.0, plan.totalCost());
+    }
+
+    @Test
+    @DisplayName("Route safety - Restricted-area crossing")
+    void avoidsSegmentCrossing() throws IOException {
         var data = ReferenceFixtures.mockData();
         var areas = List.of(rectangle(91, .00004, -.00003, .00009, .00003));
         when(data.getRestrictedAreas()).thenReturn(areas);
@@ -38,7 +63,8 @@ class DeliveryPlanningIntegrationTest {
     }
 
     @Test
-    void returnLegStartsAtTheActualArrivalWaypoint() throws IOException {
+    @DisplayName("Route safety - Return leg continuity")
+    void joinsLegsAtArrival() throws IOException {
         var data = ReferenceFixtures.mockData();
         var areas = List.of(rectangle(91, .00017, -.00002, .00019, .00002));
         when(data.getRestrictedAreas()).thenReturn(areas);
@@ -50,9 +76,9 @@ class DeliveryPlanningIntegrationTest {
         assertEquals(legs.getFirst().flightPath().getLast(), legs.getLast().flightPath().getFirst());
     }
 
-    @ParameterizedTest(name = "max moves={0}, feasible={1}")
-    @CsvSource({"6, true", "5, true", "4, false"})
-    void movementLimitMakesPlanFeasibleOrInfeasible(int maxMoves, boolean feasible) throws IOException {
+    @ParameterizedTest(name = "Row {2} - Move limit {0}, feasible={1}")
+    @CsvSource({"6, true, 4", "5, true, 4", "4, false, 2"})
+    void checksMoveLimit(int maxMoves, boolean feasible, int decisionTableRow) throws IOException {
         var data = ReferenceFixtures.mockData();
         when(data.getDrones()).thenReturn(List.of(drone("cooler", true, false, 5, maxMoves, .5)));
         var dispatches = ReferenceFixtures.singleDelivery();
@@ -67,7 +93,8 @@ class DeliveryPlanningIntegrationTest {
     }
 
     @Test
-    void plansSeparateTripsWhenTwoIndividuallyEligibleLoadsExceedSharedCapacity() throws IOException {
+    @DisplayName("Allocation - Split trips when combined load exceeds capacity")
+    void splitsLoadsAcrossTrips() throws IOException {
         var data = ReferenceFixtures.mockData();
         var early = dispatch(17, MONDAY, NOON, 3.0, true, false, null, .0002, 0);
         var late = dispatch(18, MONDAY, NOON.plusHours(1), 3.0, true, false, null, .0002, 0);
@@ -84,7 +111,8 @@ class DeliveryPlanningIntegrationTest {
     }
 
     @Test
-    void assignsEachDispatchWhenNoSingleDroneCanMeetBothTemperatureRequirements() throws IOException {
+    @DisplayName("Allocation - Separate cooling and heating drones")
+    void assignsCoolingAndHeatingDrones() throws IOException {
         var data = ReferenceFixtures.mockData();
         var dispatches = List.of(
                 dispatch(17, MONDAY, NOON, 1.0, true, false, null, .0002, 0),
@@ -100,14 +128,16 @@ class DeliveryPlanningIntegrationTest {
     }
 
     @Test
-    void noAssignmentWhenNoDroneMeetsSchedule() throws IOException {
+    @DisplayName("Row 1 - No eligible drone")
+    void row1NoEligibleDrone() throws IOException {
         var plan = planner(ReferenceFixtures.mockData()).calcDeliveryPath(
                 List.of(dispatch(20, MONDAY.plusDays(1), NOON, 1.0, true, false, null, .0002, 0)));
         assertEquals(List.of(), deliveredIds(plan));
     }
 
     @Test
-    void obstacleWorkloadCompletesAllDispatchesWithoutCrossingRestrictedAreas() throws IOException {
+    @DisplayName("Route safety - Three-obstacle workload")
+    void completesObstacleWorkload() throws IOException {
         var workload = PlannerWorkloads.withObstacles();
         var data = ReferenceFixtures.mockData();
         when(data.getRestrictedAreas()).thenReturn(workload.regions());
@@ -118,7 +148,8 @@ class DeliveryPlanningIntegrationTest {
     }
 
     @Test
-    void outOfRangeWorkloadProducesNoDeliveryPlan() throws IOException {
+    @DisplayName("Row 2 - Flight path unsatisfied (out of range)")
+    void row2FlightPathUnsatisfied() throws IOException {
         var workload = PlannerWorkloads.outOfRange();
         var data = ReferenceFixtures.mockData();
         when(data.getRestrictedAreas()).thenReturn(workload.regions());

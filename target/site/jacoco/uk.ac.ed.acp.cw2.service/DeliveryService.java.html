@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DeliveryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">IlpTutorial1</a> &gt; <a href="index.source.html" class="el_package">uk.ac.ed.acp.cw2.service</a> &gt; <span class="el_source">DeliveryService.java</span></div><h1>DeliveryService.java</h1><pre class="source lang-java linenums">package uk.ac.ed.acp.cw2.service;
+
+import org.springframework.stereotype.Service;
+import uk.ac.ed.acp.cw2.data.LngLat;
+import uk.ac.ed.acp.cw2.dto.*;
+
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+public class DeliveryService {
+
+    private final IlpDataService ilpDataService;
+    private final GeometryService geometryService;
+    private final DroneService droneService;
+<span class="fc" id="L17">    public DeliveryService(IlpDataService ilpDataService, DroneService droneService, GeometryService geometryService) {</span>
+<span class="fc" id="L18">        this.ilpDataService = ilpDataService;</span>
+<span class="fc" id="L19">        this.geometryService = geometryService;</span>
+<span class="fc" id="L20">        this.droneService = droneService;</span>
+<span class="fc" id="L21">    }</span>
+    public CalcDeliveryPathResponse calcDeliveryPath(List&lt;MedDispatchRec&gt; medDispatchRecs) {
+<span class="pc bpc" id="L23" title="2 of 4 branches missed.">        if (medDispatchRecs == null || medDispatchRecs.isEmpty()) {</span>
+<span class="nc" id="L24">            return new CalcDeliveryPathResponse(0.0, 0, List.of());</span>
+        }
+
+<span class="fc" id="L27">        validateUniqueDispatchIds(medDispatchRecs);</span>
+
+<span class="fc" id="L29">        double totalCost = 0;</span>
+<span class="fc" id="L30">        int totalMoves = 0;</span>
+<span class="fc" id="L31">        List&lt;CalcDeliveryPathResponse.DronePathDto&gt; dronePaths = new ArrayList&lt;&gt;();</span>
+
+        // === Allocating drone(s) ===
+        // group medDispatchRec by date
+<span class="fc" id="L35">        Map&lt;LocalDate, List&lt;MedDispatchRec&gt;&gt; groupedByDate = groupByDate(medDispatchRecs);</span>
+
+        // Plan by each date
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        for (var entry : groupedByDate.entrySet()) {</span>
+<span class="fc" id="L39">            List&lt;MedDispatchRec&gt; dayRecs = entry.getValue();</span>
+<span class="fc" id="L40">            List&lt;String&gt; candidateDroneIds = droneService.queryAvailableDronesNoCapacity(dayRecs);</span>
+
+            // If no single drone can satisfy all medDispatchRec
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (candidateDroneIds.isEmpty()) {</span>
+<span class="fc" id="L44">                Map&lt;String, List&lt;MedDispatchRec&gt;&gt; droneRecs = new HashMap&lt;&gt;();</span>
+
+                // build a mapping of drone id -&gt; list of medDispatchRec
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                for (MedDispatchRec rec : dayRecs) {</span>
+<span class="fc" id="L48">                    LngLat destination = new LngLat(rec.delivery().lng(), rec.delivery().lat());</span>
+<span class="fc" id="L49">                    List&lt;String&gt; availableDrones = droneService.queryAvailableDronesNoCapacity(List.of(rec));</span>
+
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                    if (!availableDrones.isEmpty()){</span>
+<span class="fc" id="L52">                        String droneIdForRec = droneService.sortByServicePointDistance(availableDrones, destination).getFirst();</span>
+<span class="fc" id="L53">                        droneRecs.computeIfAbsent(droneIdForRec, id -&gt; new ArrayList&lt;&gt;()).add(rec);</span>
+                    }
+<span class="fc" id="L55">                }</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">                for (var map : droneRecs.entrySet()) {</span>
+<span class="fc" id="L57">                    String droneId = map.getKey();</span>
+<span class="fc" id="L58">                    DeliveryCalculationResult deliveries = splitDeliveries(droneId, map.getValue());</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">                    if (deliveries.deliveries().isEmpty()) {</span>
+<span class="nc" id="L60">                        continue;</span>
+                    }
+<span class="fc" id="L62">                    dronePaths.add(new CalcDeliveryPathResponse.DronePathDto(droneId, deliveries.deliveries()));</span>
+<span class="fc" id="L63">                    totalMoves += deliveries.totalMoves();</span>
+<span class="fc" id="L64">                    totalCost += deliveries.totalCost();</span>
+<span class="fc" id="L65">                }</span>
+<span class="fc" id="L66">            } else{</span>
+<span class="fc" id="L67">                String droneId = candidateDroneIds.getFirst();</span>
+<span class="fc" id="L68">                DeliveryCalculationResult deliveries = splitDeliveries(droneId, dayRecs);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                if (deliveries.deliveries().isEmpty()) {</span>
+<span class="fc" id="L70">                    continue;</span>
+                }
+<span class="fc" id="L72">                dronePaths.add(new CalcDeliveryPathResponse.DronePathDto(droneId, deliveries.deliveries()));</span>
+<span class="fc" id="L73">                totalMoves += deliveries.totalMoves();</span>
+<span class="fc" id="L74">                totalCost += deliveries.totalCost();</span>
+            }
+<span class="fc" id="L76">        }</span>
+<span class="fc" id="L77">        return new CalcDeliveryPathResponse(totalCost, totalMoves, dronePaths);</span>
+    }
+
+    private void validateUniqueDispatchIds(List&lt;MedDispatchRec&gt; dispatches) {
+<span class="fc" id="L81">        Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        for (MedDispatchRec dispatch : dispatches) {</span>
+<span class="fc" id="L83">            Integer id = dispatch.id();</span>
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">            if (id != null &amp;&amp; !seen.add(id)) {</span>
+<span class="fc" id="L85">                throw new DuplicateDispatchIdException(id);</span>
+            }
+<span class="fc" id="L87">        }</span>
+<span class="fc" id="L88">    }</span>
+
+    public static final class DuplicateDispatchIdException extends IllegalArgumentException {
+        private DuplicateDispatchIdException(int id) {
+<span class="fc" id="L92">            super(&quot;Duplicate dispatch ID: &quot; + id + &quot;. Each dispatch must have a unique ID.&quot;);</span>
+<span class="fc" id="L93">        }</span>
+    }
+
+    private DeliveryCalculationResult splitDeliveries(String droneId, List&lt;MedDispatchRec&gt; dispatches) {
+<span class="fc" id="L97">        DroneDto drone = droneService.findDroneDetailsById(droneId).orElse(null);</span>
+<span class="fc" id="L98">        LngLat servicePoint = droneService.findServicePointLocationForDrone(droneId);</span>
+<span class="pc bpc" id="L99" title="2 of 4 branches missed.">        if (drone == null || servicePoint == null) {</span>
+<span class="nc" id="L100">            return new DeliveryCalculationResult(List.of(), 0, 0.0);</span>
+        }
+
+<span class="fc" id="L103">        List&lt;ArrayList&lt;LngLat&gt;&gt; restrictedRegions = ilpDataService.getRestrictedAreas()</span>
+<span class="fc" id="L104">                .stream().map(RestrictedAreaDto::vertices).toList();</span>
+<span class="fc" id="L105">        DroneDto.Capability capability = drone.capability();</span>
+<span class="fc" id="L106">        List&lt;CalcDeliveryPathResponse.DeliveryDto&gt; deliveries = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L107">        int totalMoves = 0;</span>
+<span class="fc" id="L108">        int trips = 0;</span>
+<span class="fc" id="L109">        LngLat currentLocation = servicePoint;</span>
+<span class="fc" id="L110">        List&lt;LngLat&gt; returnPath = List.of();</span>
+<span class="fc" id="L111">        int currentMoves = 0;</span>
+<span class="fc" id="L112">        double currentCapacity = 0.0;</span>
+
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        for (MedDispatchRec dispatch : dispatches) {</span>
+<span class="fc" id="L115">            LngLat destination = new LngLat(dispatch.delivery().lng(), dispatch.delivery().lat());</span>
+<span class="fc" id="L116">            double capacity = dispatch.requirements().capacity();</span>
+
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            Optional&lt;PlannedDelivery&gt; planned = currentCapacity + capacity &lt;= capability.capacity()</span>
+<span class="fc" id="L119">                    ? planDelivery(currentLocation, destination, servicePoint, restrictedRegions,</span>
+<span class="fc" id="L120">                            capability.maxMoves() - currentMoves)</span>
+<span class="fc" id="L121">                    : Optional.empty();</span>
+
+<span class="pc bpc" id="L123" title="1 of 6 branches missed.">            if (planned.isEmpty() &amp;&amp; !returnPath.isEmpty() &amp;&amp; capacity &lt;= capability.capacity()) {</span>
+                // Try a fresh trip from the actual end of the previous return leg.
+<span class="fc" id="L125">                planned = planDelivery(returnPath.getLast(), destination, servicePoint,</span>
+<span class="fc" id="L126">                        restrictedRegions, capability.maxMoves());</span>
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">                if (planned.isPresent()) {</span>
+<span class="fc" id="L128">                    deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(null, returnPath));</span>
+<span class="fc" id="L129">                    totalMoves += returnPath.size();</span>
+<span class="fc" id="L130">                    trips++;</span>
+<span class="fc" id="L131">                    currentMoves = 0;</span>
+<span class="fc" id="L132">                    currentCapacity = 0.0;</span>
+                }
+            }
+<span class="fc bfc" id="L135" title="All 2 branches covered.">            if (planned.isEmpty()) {</span>
+<span class="fc" id="L136">                continue;</span>
+            }
+
+<span class="fc" id="L139">            PlannedDelivery leg = planned.get();</span>
+<span class="fc" id="L140">            deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(dispatch.id(), leg.outbound()));</span>
+<span class="fc" id="L141">            currentLocation = leg.outbound().getLast();</span>
+<span class="fc" id="L142">            returnPath = leg.returning();</span>
+<span class="fc" id="L143">            currentMoves += leg.outbound().size();</span>
+<span class="fc" id="L144">            currentCapacity += capacity;</span>
+<span class="fc" id="L145">            totalMoves += leg.outbound().size();</span>
+<span class="fc" id="L146">        }</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (!returnPath.isEmpty()) {</span>
+<span class="fc" id="L148">            deliveries.add(new CalcDeliveryPathResponse.DeliveryDto(null, returnPath));</span>
+<span class="fc" id="L149">            totalMoves += returnPath.size();</span>
+<span class="fc" id="L150">            trips++;</span>
+        }
+
+<span class="fc" id="L153">        double fixedCost = capability.costInitial() + capability.costFinal();</span>
+<span class="fc" id="L154">        double totalCost = fixedCost * trips + capability.costPerMove() * totalMoves;</span>
+<span class="fc" id="L155">        return new DeliveryCalculationResult(deliveries, totalMoves, totalCost);</span>
+    }
+
+    private Optional&lt;PlannedDelivery&gt; planDelivery(LngLat from, LngLat destination, LngLat base,
+                                                   List&lt;ArrayList&lt;LngLat&gt;&gt; restrictedRegions, int movesAvailable) {
+        // Reserve the outbound start and hover and the return start in the existing move accounting.
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">        if (movesAvailable &lt; 3) {</span>
+<span class="nc" id="L162">            return Optional.empty();</span>
+        }
+<span class="fc" id="L164">        List&lt;LngLat&gt; outbound = geometryService.computePath(from, destination, restrictedRegions, movesAvailable - 3);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (outbound.isEmpty()) {</span>
+<span class="fc" id="L166">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L169">        List&lt;LngLat&gt; returning = geometryService.computePath(outbound.getLast(), base, restrictedRegions,</span>
+<span class="fc" id="L170">                movesAvailable - outbound.size() - 1);</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (returning.isEmpty()) {</span>
+<span class="fc" id="L172">            return Optional.empty();</span>
+        }
+        // A return leg ends without a hover.
+<span class="fc" id="L175">        returning.removeLast();</span>
+<span class="fc" id="L176">        return Optional.of(new PlannedDelivery(outbound, returning));</span>
+    }
+
+<span class="fc" id="L179">    private record PlannedDelivery(List&lt;LngLat&gt; outbound, List&lt;LngLat&gt; returning) {}</span>
+
+<span class="fc" id="L181">    private record DeliveryCalculationResult(</span>
+            List&lt;CalcDeliveryPathResponse.DeliveryDto&gt; deliveries,
+            int totalMoves,
+            double totalCost
+    ) {}
+
+    private Map&lt;LocalDate, List&lt;MedDispatchRec&gt;&gt; groupByDate(List&lt;MedDispatchRec&gt; medDispatchRecs) {
+        // Extract medDispatchRecs with null date
+<span class="fc" id="L189">        List&lt;MedDispatchRec&gt; nullDateRecs = medDispatchRecs.stream()</span>
+<span class="pc bpc" id="L190" title="1 of 2 branches missed.">                .filter(r -&gt; r.date() == null)</span>
+<span class="fc" id="L191">                .toList();</span>
+
+        // Group records with non-null date
+<span class="fc" id="L194">        Map&lt;LocalDate, List&lt;MedDispatchRec&gt;&gt; byDate =</span>
+<span class="fc" id="L195">                medDispatchRecs.stream()</span>
+<span class="pc bpc" id="L196" title="1 of 2 branches missed.">                        .filter(r -&gt; r.date() != null)</span>
+<span class="fc" id="L197">                        .collect(Collectors.groupingBy(MedDispatchRec::date));</span>
+
+        // Sort each date group by time
+<span class="fc" id="L200">        byDate.values().forEach(list -&gt;</span>
+<span class="fc" id="L201">                list.sort(Comparator.comparing(MedDispatchRec::time,</span>
+<span class="fc" id="L202">                        Comparator.nullsLast(Comparator.naturalOrder())))</span>
+        );
+
+        // Add null-date group into the map
+<span class="pc bpc" id="L206" title="1 of 2 branches missed.">        if (!nullDateRecs.isEmpty()) {</span>
+<span class="nc" id="L207">            byDate.put(null, new ArrayList&lt;&gt;(nullDateRecs));</span>
+        }
+
+<span class="fc" id="L210">        return byDate;</span>
+    }
+
+    public List&lt;List&lt;Double&gt;&gt; buildGeoJsonCoordinates(CalcDeliveryPathResponse response) {
+
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">        if (response.dronePaths().isEmpty()) {</span>
+<span class="fc" id="L216">            return List.of();</span>
+        }
+
+        // Use the first drone path.
+<span class="nc" id="L220">        CalcDeliveryPathResponse.DronePathDto dronePath = response.dronePaths().getFirst();</span>
+
+<span class="nc" id="L222">        List&lt;List&lt;Double&gt;&gt; result = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        for (CalcDeliveryPathResponse.DeliveryDto delivery : dronePath.deliveries()) {</span>
+<span class="nc bnc" id="L225" title="All 2 branches missed.">            for (LngLat point : delivery.flightPath()) {</span>
+<span class="nc" id="L226">                result.add(List.of(point.lng(), point.lat()));</span>
+<span class="nc" id="L227">            }</span>
+<span class="nc" id="L228">        }</span>
+
+<span class="nc" id="L230">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
