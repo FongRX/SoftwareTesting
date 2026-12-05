@@ -210,7 +210,7 @@ public class DroneService {
         MedDispatchRec.Requirements req = rec.requirements();
 
         // capacity, cooling, heating
-        if (req.capacity() > cap.capacity() || req.cooling() && !cap.cooling() || req.heating() && !cap.heating()) {
+        if (req.capacity() >= cap.capacity() || req.cooling() && !cap.cooling() || req.heating() && !cap.heating()) {
             return false;
         }
 
