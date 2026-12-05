@@ -10,22 +10,9 @@ permissions:
 
 jobs:
   correctness:
-    name: ${{ matrix.group }}
+    name: Unit, integration and HTTP tests (F04 and F09)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - group: Unit tests
-            artifact: unit-component
-            tests: DistanceServiceTest,MovementServiceTest,GeometryServiceTest,RestrictedAreaTest,DroneEligibilityTest
-          - group: Integration tests
-            artifact: integration
-            tests: IlpDataIntegrationTest,DeliveryPlanningIntegrationTest
-          - group: System tests
-            artifact: system-http-controller
-            tests: DeliveryHttpSystemTest,AcpCw2ApplicationTests
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v6
@@ -35,17 +22,31 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Run selected tests
-        env:
-          TEST_CLASSES: ${{ matrix.tests }}
-        run: mvn --batch-mode --no-transfer-progress -DfailIfNoTests=true "-Dtest=$TEST_CLASSES" clean test
-      - name: Save Surefire reports
+      - name: Run regression tests and generate coverage
+        # Discover new tests automatically. M01 runs separately for timing.
+        run: >-
+          mvn --batch-mode --no-transfer-progress
+          -DfailIfNoTests=true '-Dtest=Test*,*Test,*Tests,*TestCase,!PlannerPerformanceTest'
+          clean org.jacoco:jacoco-maven-plugin:0.8.12:prepare-agent
+          verify org.jacoco:jacoco-maven-plugin:0.8.12:report
+
+      - name: Save regression test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reports-${{ matrix.artifact }}
+          name: regression-test-results
           path: target/surefire-reports/
           if-no-files-found: warn
+
+      - name: Check coverage report exists
+        run: test -s target/site/jacoco/index.html
+
+      - name: Save regression coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-coverage
+          path: target/site/jacoco/
+          if-no-files-found: error
 
   performance:
     name: M01 performance tests
@@ -66,7 +67,7 @@ jobs:
           java -version
           mvn --version
       - name: Run M01 tests
-        run: mvn --batch-mode --no-transfer-progress -DfailIfNoTests=true -Dtest=PlannerPerformanceTest clean test
+        run: mvn --batch-mode --no-transfer-progress -DfailIfNoTests=true -Djacoco.skip=true -Dtest=PlannerPerformanceTest clean test
       - name: Save Surefire reports
         if: always()
         uses: actions/upload-artifact@v4
